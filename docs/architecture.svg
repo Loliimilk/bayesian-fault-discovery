@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="508" viewBox="0 0 980 508" role="img" aria-labelledby="heading summary">
+  <title id="heading">Circuit Harbor service dependencies</title>
+  <desc id="summary">API Gateway calls Catalog and Order. Both use Inventory and Pricing. Order also calls Payment. Each service except the gateway queries its own PostgreSQL instance.</desc>
+  <defs>
+    <marker id="http" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto">
+      <path d="M0 0 11 5.5 0 11Z" fill="#26579d"/>
+    </marker>
+    <marker id="sql" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto">
+      <path d="M0 0 11 5.5 0 11Z" fill="#137366"/>
+    </marker>
+    <style>
+      text { font: 600 20px Arial, sans-serif; text-anchor: middle; fill: #163765 }
+      .service rect { fill: #edf4ff; stroke: #7499d1; stroke-width: 1.5 }
+      .database rect { fill: #e8f7f2; stroke: #65a99e; stroke-width: 1.5 }
+      .database text { fill: #10584e; font-size: 18px }
+      .calls path { fill: none; stroke: #26579d; stroke-width: 2.5; marker-end: url(#http) }
+      .queries path { fill: none; stroke: #137366; stroke-width: 2.5; stroke-dasharray: 6 4; marker-end: url(#sql) }
+      .key text { font: 16px Arial, sans-serif; text-anchor: start; fill: #32465c }
+    </style>
+  </defs>
+  <rect width="980" height="508" rx="14" fill="#ffffff"/>
+  <g class="key">
+    <path d="M28 34h40" stroke="#26579d" stroke-width="2.5" marker-end="url(#http)"/>
+    <text x="81" y="40">HTTP request</text>
+    <path d="M28 65h40" stroke="#137366" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#sql)"/>
+    <text x="81" y="71">PostgreSQL query</text>
+  </g>
+  <g class="calls">
+    <path id="gateway-to-catalog" d="M104 216V147Q104 133 118 133H376"/>
+    <path id="gateway-to-order" d="M104 280V349Q104 363 118 363H376"/>
+    <path id="catalog-to-inventory" d="M460 165V213"/>
+    <path id="catalog-to-pricing" d="M540 133H656Q670 133 670 147V213"/>
+    <path id="order-to-inventory" d="M460 331V283"/>
+    <path id="order-to-pricing" d="M540 363H656Q670 363 670 349V283"/>
+    <path id="order-to-payment" d="M513 395V443Q513 457 527 457H586"/>
+  </g>
+  <g class="queries">
+    <path id="catalog-to-catalog-db" d="M460 101V74"/>
+    <path id="inventory-to-inventory-db" d="M380 248H355"/>
+    <path id="pricing-to-pricing-db" d="M750 248H787"/>
+    <path id="order-to-order-db" d="M425 395V425"/>
+    <path id="payment-to-payment-db" d="M750 457H787"/>
+  </g>
+  <g id="gateway">
+    <rect x="22" y="216" width="164" height="64" rx="10" fill="#163765"/>
+    <text x="104" y="255" style="fill:#fff">API Gateway</text>
+  </g>
+  <g class="service">
+    <g id="catalog"><rect x="380" y="101" width="160" height="64" rx="10"/><text x="460" y="140">Catalog</text></g>
+    <g id="inventory"><rect x="380" y="216" width="160" height="64" rx="10"/><text x="460" y="255">Inventory</text></g>
+    <g id="pricing"><rect x="590" y="216" width="160" height="64" rx="10"/><text x="670" y="255">Pricing</text></g>
+    <g id="order"><rect x="380" y="331" width="160" height="64" rx="10"/><text x="460" y="370">Order</text></g>
+    <g id="payment"><rect x="590" y="425" width="160" height="64" rx="10"/><text x="670" y="464">Payment</text></g>
+  </g>
+  <g class="database">
+    <g id="catalog-db"><rect x="380" y="15" width="160" height="56" rx="28"/><text x="460" y="49">Catalog DB</text></g>
+    <g id="inventory-db"><rect x="203" y="220" width="149" height="56" rx="28"/><text x="277.5" y="254">Inventory DB</text></g>
+    <g id="pricing-db"><rect x="790" y="220" width="164" height="56" rx="28"/><text x="872" y="254">Pricing DB</text></g>
+    <g id="order-db"><rect x="345" y="429" width="160" height="56" rx="28"/><text x="425" y="463">Order DB</text></g>
+    <g id="payment-db"><rect x="790" y="429" width="164" height="56" rx="28"/><text x="872" y="463">Payment DB</text></g>
+  </g>
+</svg>

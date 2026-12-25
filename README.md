@@ -1,38 +1,32 @@
 # Bayesian Fault Discovery
 
-How much network delay can a service tolerate before the product catalog
-misses its service-level objective (SLO)?
+Can Bayesian optimization find a service-level objective (SLO) breach
+in fewer trials than random search or a fixed grid traversal?
 
-This project explores whether Bayesian optimization can find such failures
-in fewer trials than random search or a fixed grid traversal. Each method
-will use the same set of delay scenarios and the same trial budget.
+Circuit Harbor, a fictional US electronics store, provides two ways to
+study that question. A delay in Pricing can affect both browsing and
+checkout. A delay in Payment lies on the checkout path alone. The goal
+is to discover which interventions actually cause a breach under load.
 
 ## Planned testbed
 
-Circuit Harbor is a fictional US electronics store. A request for products
-in Seattle will follow this path.
+![API Gateway routes requests to Catalog and Order. Both call Inventory and Pricing. Only Order calls Payment. Each backend owns a separate database.](docs/architecture.svg)
 
-```text
-GET /api/products?city_id=seattle
+The six application services and five PostgreSQL instances give the search
+**11 targets**. Testing one or two targets at five nonzero delay levels
+yields **1,430 scenarios**. Each search method gets the same trial budget.
 
-Client -> Web -> Catalog -> Inventory
-                    |           |
-                    v           v
-                 +-----------------+
-                 |   PostgreSQL    |
-                 +-----------------+
-```
-
-The testbed will run on a local Kubernetes cluster. k6 will generate traffic,
-Chaos Mesh will inject controlled delays, and Prometheus will collect service
-metrics. Client-side errors and response times will determine whether a
-scenario violates the SLO.
+The plan uses a local Kubernetes cluster, k6 for client traffic, Chaos Mesh
+for network delays, and Prometheus for diagnostics. The
+[experiment design](docs/design.md) explains how to score each operation,
+compare search methods and check recovery.
 
 ## Project status
 
-This repository reconstructs an existing prototype in small, reproducible
-steps. You can check your development environment and run the repository
-tests now. The store and search algorithm are not yet available.
+This repository reconstructs a prototype and extends its design. The
+environment checks and publication safeguards are available today.
+The architecture above is a specification. The store, experiments and
+optimizer are still to come.
 
 ## Getting started
 
