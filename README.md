@@ -31,5 +31,10 @@ scenario violates the SLO.
 ## Project status
 
 This repository reconstructs an existing prototype in small, reproducible
-steps. This first revision defines the scope and repository conventions.
-There is no runnable application yet.
+steps. The repository currently includes local publication checks.
+The store and search algorithm are not yet available.
+
+## Contributing
+
+Follow the [setup guide](SECURITY.md) to enable the Git hooks in a new
+clone and verify them with a local test.
