@@ -31,10 +31,17 @@ scenario violates the SLO.
 ## Project status
 
 This repository reconstructs an existing prototype in small, reproducible
-steps. The repository currently includes local publication checks.
-The store and search algorithm are not yet available.
+steps. You can check your development environment and run the repository
+tests now. The store and search algorithm are not yet available.
 
-## Contributing
+## Getting started
 
-Follow the [setup guide](SECURITY.md) to enable the Git hooks in a new
-clone and verify them with a local test.
+From the repository root, check Python and Git without starting Docker.
+
+```sh
+python -B tools/check_env.py
+```
+
+See the [development guide](docs/setup.md) for the optional container
+check and local test commands. Before contributing, review the
+[publication checks](SECURITY.md) and enable them in your clone.
