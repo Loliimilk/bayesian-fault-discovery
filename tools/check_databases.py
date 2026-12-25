@@ -1,4 +1,5 @@
 """Verify five PostgreSQL instances in a private, disposable Compose project."""
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -49,11 +50,14 @@ def check_config(config, project, folder):
         require(Path(config["secrets"][name]["file"]).resolve() == expected.resolve(), "Foreign secret file")
 
 
-def exercise(folder, project, image):
+@contextmanager
+def disposable_stack(folder, project, overlay=None):
     private = folder / "secrets"
     provision(private)
     values = {name: (private / name).read_bytes().strip() for name in FILES}
     compose = ["compose", "-p", project, "-f", str(folder / "compose.yaml")]
+    if overlay:
+        compose.extend(["-f", str(folder / overlay)])
     env = {k: v for k, v in os.environ.items() if not k.startswith("COMPOSE_")}
 
     def docker(*args, stdin=None):
@@ -65,13 +69,40 @@ def exercise(folder, project, image):
         return run.stdout
 
     config = json.loads(docker(*compose, "config", "--format", "json"))
-    check_config(config, project, folder)
+    databases = {k: v for k, v in config["services"].items() if k in DATABASES.values()}
+    check_config({**config, "services": databases}, project, folder)
+    extra = set(config["services"]) - set(databases)
+    require(extra == ({"inventory", "inventory-init"} if overlay else set()), "Unexpected services")
+    for service in extra:
+        spec = config["services"][service]
+        credential = "inventory_admin" if service == "inventory-init" else "inventory_app"
+        require([s["source"] for s in spec["secrets"]] == [credential], "Unexpected application secret")
+        require(not any(spec.get(k) for k in ("ports", "volumes", "container_name", "network_mode", "image")),
+                "Unexpected application binding")
     resources = (("container", "-a"), ("volume",), ("network",))
 
     def check_absent():
         for kind, *flags in resources:
             matches = docker(kind, "ls", *flags, "-q", "--filter", "name=" + project)
             require(not matches.strip(), f"Unexpected {kind} for {project}")
+
+    check_absent()
+    tags = [f"{project}-{service}:latest" for service in extra]
+    for tag in tags:
+        require(not docker("image", "ls", "-q", tag).strip(), "Unexpected existing project image")
+    try:
+        yield docker, compose
+    finally:
+        docker(*compose, "down", "--volumes")
+        for tag in tags:
+            if docker("image", "ls", "-q", tag).strip():
+                docker("image", "rm", tag)
+        check_absent()
+        print("Removed only the disposable containers, network and volumes.")
+
+
+def exercise(folder, project, image):
+    private = folder / "secrets"
 
     def run_pass(recreate):
         flags = ["--force-recreate"] if recreate else []
@@ -97,18 +128,14 @@ def exercise(folder, project, image):
               flush=True)
         return set(ids), result["instances"]
 
-    check_absent()
-    try:
+    with disposable_stack(folder, project) as (docker, compose):
+        values = {name: (private / name).read_bytes() for name in FILES}
         ids, before = run_pass(False)
         require(not provision(private), "Unexpected credential replacement")
-        require(all((private / k).read_bytes().strip() == v for k, v in values.items()), "Settings changed")
+        require(all((private / k).read_bytes() == v for k, v in values.items()), "Settings changed")
         replacements, after = run_pass(True)
         require(ids.isdisjoint(replacements) and before == after, "Persistence check failed")
         print("All five containers replaced. Database identities and settings preserved.")
-    finally:
-        docker(*compose, "down", "--volumes")
-        check_absent()
-        print("Removed only the disposable containers, network and volumes.")
 
 
 def main():

@@ -27,8 +27,11 @@ The [service contracts](contracts/README.md) define the target order,
 database ownership and HTTP exchanges. The [fixture generator](apps/store/README.md)
 builds the initial records for all five owners offline. The
 [PostgreSQL setup](docs/databases.md) starts five separate instances and
-checks access and persistence in Docker. The HTTP services, experiments
-and optimizer are still to come.
+checks access and persistence in Docker.
+
+[Inventory](docs/inventory.md) is the first working HTTP service. It
+lists cities and stores and returns available units for one product or a
+batch. The other services, experiments and optimizer are still to come.
 
 ## Getting started
 
@@ -41,10 +44,15 @@ python -B apps/store/fixtures.py
 python -B tests/test_contracts.py -v
 python -B tests/test_fixtures.py -v
 python -B tests/test_database_setup.py -v
+python -B tests/test_inventory.py -v
 ```
 
-With Docker running, use `python -B tools/check_databases.py` for the
-[disposable integration test](docs/databases.md).
+With Docker running, choose a disposable integration test.
+
+| Command | What it checks |
+|---|---|
+| `python -B tools/check_databases.py` | Access and persistence across all five databases |
+| `python -B tools/check_inventory.py` | Inventory API against SQL, missing data, database outage and recovery |
 
 See the [development guide](docs/setup.md) for the optional container
 check and local test commands. Before contributing, review the

@@ -1,0 +1,116 @@
+"""Small JSON transport for the local store services."""
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import sys
+from threading import Thread
+from urllib.parse import parse_qs, urlsplit
+
+
+class ApiError(Exception):
+    def __init__(self, status, code, message):
+        super().__init__(message)
+        self.status = status
+        self.body = {"error": {"code": code, "message": message}}
+
+
+def invalid():
+    return ApiError(400, "invalid_request", "Invalid request.")
+
+
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise invalid()
+    return fields
+
+
+def parse_body(headers, stream):
+    lengths = headers.get_all("Content-Length", [])
+    if len(lengths) != 1 or headers.get_content_type() != "application/json":
+        raise invalid()
+    try:
+        size = int(lengths[0])
+        if not 0 < size <= 16384:
+            raise invalid()
+        raw = stream.read(size)
+        if len(raw) != size:
+            raise invalid()
+        return json.loads(raw.decode("utf-8"), object_pairs_hook=unique_fields)
+    except (ValueError, RecursionError, TimeoutError):
+        raise invalid() from None
+
+
+def handler_for(routes):
+    class Handler(BaseHTTPRequestHandler):
+        timeout = 5
+
+        def log_message(self, *args):
+            # The default logger includes raw request lines.
+            pass
+
+        def dispatch(self):
+            try:
+                url = urlsplit(self.path)
+                query = parse_qs(url.query, keep_blank_values=True, strict_parsing=True, max_num_fields=16)
+            except ValueError:
+                raise invalid() from None
+            if url.scheme or url.netloc or url.fragment or "Transfer-Encoding" in self.headers:
+                raise invalid()
+            route = routes.get((self.command, url.path))
+            if route is None:
+                raise ApiError(404, "route_not_found", "Route not found.")
+            body = parse_body(self.headers, self.rfile) if self.command == "POST" else None
+            return route(query, body)
+
+        def respond(self):
+            try:
+                status, result = self.dispatch()
+            except ApiError as exc:
+                status, result = exc.status, exc.body
+            except Exception as exc:
+                print("Handler failure:", type(exc).__name__, file=sys.stderr)
+                status = 500
+                result = {"error": {"code": "internal_error", "message": "The request could not be completed."}}
+            if isinstance(result, bytes):
+                payload, mime = result, "text/plain; version=0.0.4; charset=utf-8"
+            else:
+                payload = json.dumps(result, separators=(",", ":")).encode("utf-8")
+                mime = "application/json; charset=utf-8"
+            try:
+                self.send_response(status)
+                self.send_header("Content-Type", mime)
+                self.send_header("Content-Length", str(len(payload)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(payload)
+            except (BrokenPipeError, ConnectionResetError, TimeoutError):
+                pass
+
+        do_GET = do_POST = respond
+
+    return Handler
+
+
+def management_routes(service, ready):
+    def readiness(query, body):
+        if not ready():
+            return 503, {"status": "unavailable"}
+        return 200, {"status": "ready"}
+
+    info = f'# TYPE store_service_info gauge\nstore_service_info{{service="{service}"}} 1\n'.encode()
+    return {
+        ("GET", "/healthz"): lambda q, b: (200, {"status": "alive"}),
+        ("GET", "/readyz"): readiness,
+        ("GET", "/metrics"): lambda q, b: (200, info),
+    }
+
+
+def serve(service, routes, ready):
+    probes = management_routes(service, ready)
+    with ThreadingHTTPServer(("", 8080), handler_for(routes)) as api, \
+            ThreadingHTTPServer(("", 9090), handler_for(probes)) as admin:
+        Thread(target=admin.serve_forever, daemon=True).start()
+        try:
+            api.serve_forever()
+        finally:
+            admin.shutdown()

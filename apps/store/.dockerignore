@@ -2,3 +2,9 @@
 !requirements.lock
 !database.py
 !db_probe.py
+!fixtures.py
+!seed/
+!seed/*.json
+!migrate_inventory.py
+!http_service.py
+!inventory.py

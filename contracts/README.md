@@ -93,7 +93,8 @@ required listing fields. Additional presentation fields may accompany them.
 For an application error, return the HTTP status and a JSON object with
 one `error` field. Its `code` is a stable string and its `message` is a
 short explanation. The `errors` array in [http.json](http.json) gives
-every status/code pair. Clients branch on the code. A client timeout
+the application status/code pairs. The HTTP server also returns 404
+`route_not_found` for an unmapped GET or POST. Clients branch on the code. A client timeout
 without a response has no HTTP status or server error body.
 
 The [expected graph](../tests/fixtures/store-11-v1.graph.json) is a test
