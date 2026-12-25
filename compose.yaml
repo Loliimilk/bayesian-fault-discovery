@@ -1,0 +1,83 @@
+name: bayesian-fault-discovery
+
+x-bootstrap: &bootstrap
+  POSTGRES_USER: postgres
+  POSTGRES_PASSWORD_FILE: /run/secrets/bootstrap
+  POSTGRES_INITDB_ARGS: --auth-local=peer --auth-host=scram-sha-256
+  POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+
+x-postgres: &postgres
+  image: postgres:16-alpine@sha256:9d9e487c1bd6413c52ccb3c02f46c8e37fa1e1d1a32a84519eb4e68d0ad1da30
+  platform: linux/amd64
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d \"$$POSTGRES_DB\""]
+    interval: 3s
+    timeout: 3s
+    retries: 30
+  configs:
+    - source: initialize
+      target: /docker-entrypoint-initdb.d/001-owner.sh
+
+services:
+  catalog-db:
+    <<: *postgres
+    environment: {<<: *bootstrap, POSTGRES_DB: catalog}
+    volumes: [catalog-data:/var/lib/postgresql/data]
+    secrets:
+      - {source: catalog_admin, target: bootstrap}
+      - {source: catalog_app, target: application}
+
+  inventory-db:
+    <<: *postgres
+    environment: {<<: *bootstrap, POSTGRES_DB: inventory}
+    volumes: [inventory-data:/var/lib/postgresql/data]
+    secrets:
+      - {source: inventory_admin, target: bootstrap}
+      - {source: inventory_app, target: application}
+
+  pricing-db:
+    <<: *postgres
+    environment: {<<: *bootstrap, POSTGRES_DB: pricing}
+    volumes: [pricing-data:/var/lib/postgresql/data]
+    secrets:
+      - {source: pricing_admin, target: bootstrap}
+      - {source: pricing_app, target: application}
+
+  order-db:
+    <<: *postgres
+    environment: {<<: *bootstrap, POSTGRES_DB: order}
+    volumes: [order-data:/var/lib/postgresql/data]
+    secrets:
+      - {source: order_admin, target: bootstrap}
+      - {source: order_app, target: application}
+
+  payment-db:
+    <<: *postgres
+    environment: {<<: *bootstrap, POSTGRES_DB: payment}
+    volumes: [payment-data:/var/lib/postgresql/data]
+    secrets:
+      - {source: payment_admin, target: bootstrap}
+      - {source: payment_app, target: application}
+
+volumes:
+  catalog-data:
+  inventory-data:
+  pricing-data:
+  order-data:
+  payment-data:
+
+configs:
+  initialize:
+    file: ./infra/postgres/001-owner.sh
+
+secrets:
+  catalog_admin: {file: ./secrets/catalog_admin}
+  catalog_app: {file: ./secrets/catalog_app}
+  inventory_admin: {file: ./secrets/inventory_admin}
+  inventory_app: {file: ./secrets/inventory_app}
+  pricing_admin: {file: ./secrets/pricing_admin}
+  pricing_app: {file: ./secrets/pricing_app}
+  order_admin: {file: ./secrets/order_admin}
+  order_app: {file: ./secrets/order_app}
+  payment_admin: {file: ./secrets/payment_admin}
+  payment_app: {file: ./secrets/payment_app}

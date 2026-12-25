@@ -25,8 +25,10 @@ compare search methods and check recovery.
 
 The [service contracts](contracts/README.md) define the target order,
 database ownership and HTTP exchanges. The [fixture generator](apps/store/README.md)
-builds the initial records for all five owners. Both work offline.
-The running services, experiments and optimizer are still to come.
+builds the initial records for all five owners offline. The
+[PostgreSQL setup](docs/databases.md) starts five separate instances and
+checks access and persistence in Docker. The HTTP services, experiments
+and optimizer are still to come.
 
 ## Getting started
 
@@ -38,7 +40,11 @@ python -B tools/check_env.py
 python -B apps/store/fixtures.py
 python -B tests/test_contracts.py -v
 python -B tests/test_fixtures.py -v
+python -B tests/test_database_setup.py -v
 ```
+
+With Docker running, use `python -B tools/check_databases.py` for the
+[disposable integration test](docs/databases.md).
 
 See the [development guide](docs/setup.md) for the optional container
 check and local test commands. Before contributing, review the
