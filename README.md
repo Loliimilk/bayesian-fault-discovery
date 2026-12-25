@@ -24,16 +24,20 @@ compare search methods and check recovery.
 ## Project status
 
 The [service contracts](contracts/README.md) define the target order,
-database ownership and HTTP exchanges. You can check the examples and
-the diagram offline. The store, experiments and optimizer are still to come.
+database ownership and HTTP exchanges. The [fixture generator](apps/store/README.md)
+builds the initial records for all five owners. Both work offline.
+The running services, experiments and optimizer are still to come.
 
 ## Getting started
 
-From the repository root, check Python, Git and the contracts without starting Docker.
+From the repository root, check the environment, verify the store snapshot
+and test the contracts without starting Docker.
 
 ```sh
 python -B tools/check_env.py
+python -B apps/store/fixtures.py
 python -B tests/test_contracts.py -v
+python -B tests/test_fixtures.py -v
 ```
 
 See the [development guide](docs/setup.md) for the optional container

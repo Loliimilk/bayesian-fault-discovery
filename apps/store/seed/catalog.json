@@ -1,0 +1,152 @@
+[
+  {
+    "category": "Phones",
+    "fields": ["Display", "Storage", "Finish"],
+    "photos": [
+      "photo-1629494893504-d41e26a02631",
+      "photo-1511707171634-5f897ff02aa9",
+      "photo-1605236453806-6ff36851218e",
+      "photo-1598327105666-5b89351aff97",
+      "photo-1592899677977-9c10ca588bbd"
+    ],
+    "products": [
+      {"id": "summit-x", "name": "Summit X", "specs": ["6.4 in OLED", "256 GB", "Graphite"], "description": "A stabilized main camera keeps handheld video steady on the move."},
+      {"id": "summit-mini", "name": "Summit Mini", "specs": ["5.9 in OLED", "128 GB", "Pine"], "description": "A compact frame puts the keyboard within reach of one thumb."},
+      {"id": "bayside-5g", "name": "Bayside 5G", "specs": ["6.5 in LCD", "128 GB", "Navy"], "description": "Add a memory card to keep music and maps available offline."},
+      {"id": "solway-pro", "name": "Solway Pro", "specs": ["6.7 in OLED", "512 GB", "Silver"], "description": "A dedicated telephoto camera captures details from across the field."},
+      {"id": "mesa-trail", "name": "Mesa Trail", "specs": ["6.3 in LCD", "256 GB", "Sand"], "description": "A textured back and reinforced corners help protect against drops."},
+      {"id": "summit-xl", "name": "Summit XL", "specs": ["6.8 in OLED", "512 GB", "Graphite"], "description": "A wide screen fits two apps side by side for reading and taking notes."},
+      {"id": "cove-lite", "name": "Cove Lite", "specs": ["6.1 in LCD", "64 GB", "Sky"], "description": "Large icons and a simple home screen make calls and texts easy to find."},
+      {"id": "solway-s", "name": "Solway S", "specs": ["6.2 in OLED", "256 GB", "Pearl"], "description": "Night mode combines several exposures to bring out detail in low light."},
+      {"id": "bayside-plus", "name": "Bayside Plus", "specs": ["6.7 in LCD", "256 GB", "Slate"], "description": "Stereo speakers give videos a wider sound when the phone is held sideways."},
+      {"id": "mesa-track", "name": "Mesa Track", "specs": ["6.4 in OLED", "256 GB", "Copper"], "description": "A programmable side button opens a map or flashlight with one press."},
+      {"id": "cove-duo", "name": "Cove Duo", "specs": ["6.3 in OLED", "128 GB", "Lilac"], "description": "Dual SIM support keeps work calls and personal messages on separate lines."},
+      {"id": "solway-max", "name": "Solway Max", "specs": ["6.8 in OLED", "1 TB", "Black"], "description": "Record long clips in 4K and edit them on the phone without offloading files."},
+      {"id": "bayside-se", "name": "Bayside SE", "specs": ["6.2 in LCD", "128 GB", "Mint"], "description": "A headphone jack supports wired listening without an adapter."},
+      {"id": "summit-fold", "name": "Summit Fold", "specs": ["7.6 in OLED", "512 GB", "Blue"], "description": "Unfold the inner screen for a larger view of maps and documents."}
+    ]
+  },
+  {
+    "category": "Laptops",
+    "fields": ["Display", "Memory", "Storage"],
+    "photos": [
+      "photo-1496181133206-80ce9b88a853",
+      "photo-1498050108023-c5249f4df085",
+      "photo-1517336714731-489689fd1ca8",
+      "photo-1525547719571-a2d4ac8945e2",
+      "photo-1588872657578-7efd1f1555ed"
+    ],
+    "products": [
+      {"id": "driftbook-14", "name": "Driftbook 14", "specs": ["14 in IPS", "16 GB RAM", "512 GB SSD"], "description": "Charge and connect an external display with one USB-C dock."},
+      {"id": "driftbook-air-13", "name": "Driftbook Air 13", "specs": ["13 in IPS", "16 GB RAM", "256 GB SSD"], "description": "A lightweight aluminum body fits easily in a small commuter bag."},
+      {"id": "forge-studio-16", "name": "Forge Studio 16", "specs": ["16 in OLED", "32 GB RAM", "1 TB SSD"], "description": "A wide color gamut and full-size SD card slot simplify photo editing."},
+      {"id": "lark-flip-14", "name": "Lark Flip 14", "specs": ["14 in touch", "16 GB RAM", "512 GB SSD"], "description": "Fold the keyboard under the display for sketching with the included pen."},
+      {"id": "forge-play-15", "name": "Forge Play 15", "specs": ["15.6 in IPS", "16 GB RAM", "1 TB SSD"], "description": "A 144 Hz display and dedicated graphics support fast-paced games."},
+      {"id": "ledger-15", "name": "Ledger 15", "specs": ["15.6 in IPS", "8 GB RAM", "256 GB SSD"], "description": "The full keyboard includes a number pad for spreadsheets and budgets."},
+      {"id": "driftbook-pro-14", "name": "Driftbook Pro 14", "specs": ["14 in OLED", "32 GB RAM", "1 TB SSD"], "description": "A high-resolution panel keeps small type crisp across several open windows."},
+      {"id": "lark-go-12", "name": "Lark Go 12", "specs": ["12 in IPS", "8 GB RAM", "128 GB SSD"], "description": "The fanless chassis runs quietly in shared spaces."},
+      {"id": "forge-play-17", "name": "Forge Play 17", "specs": ["17.3 in IPS", "32 GB RAM", "2 TB SSD"], "description": "Dual cooling fans and rear exhaust vents move heat away from the keyboard."},
+      {"id": "ledger-plus-16", "name": "Ledger Plus 16", "specs": ["16 in IPS", "16 GB RAM", "1 TB SSD"], "description": "A taller screen shows more rows of a report at a time."},
+      {"id": "lark-flip-13", "name": "Lark Flip 13", "specs": ["13.3 in touch", "8 GB RAM", "512 GB SSD"], "description": "Stand the screen up in tent mode for hands-free video calls."},
+      {"id": "driftbook-wide-15", "name": "Driftbook Wide 15", "specs": ["15.3 in IPS", "16 GB RAM", "512 GB SSD"], "description": "A matte finish reduces glare when working near a window."},
+      {"id": "forge-render-16", "name": "Forge Render 16", "specs": ["16 in OLED", "64 GB RAM", "2 TB SSD"], "description": "Dedicated graphics and extra memory support large 3D scenes."},
+      {"id": "ledger-flex-14", "name": "Ledger Flex 14", "specs": ["14 in touch", "16 GB RAM", "256 GB SSD"], "description": "A privacy shutter covers the camera between calls."}
+    ]
+  },
+  {
+    "category": "Headphones",
+    "fields": ["Style", "Connection", "Feature"],
+    "photos": [
+      "photo-1583394838336-acd977736f90",
+      "photo-1505740420928-5e560c06d30e",
+      "photo-1484704849700-f032a568e944",
+      "photo-1546435770-a3e426bf472b"
+    ],
+    "products": [
+      {"id": "stillwater-h7", "name": "Stillwater H7", "specs": ["Over-ear", "Bluetooth", "Noise canceling"], "description": "Adjust noise cancellation to hear announcements or block out cabin noise."},
+      {"id": "sonora-studio", "name": "Sonora Studio", "specs": ["Over-ear", "Wired", "Closed back"], "description": "Sealed earcups keep playback from bleeding into a nearby microphone."},
+      {"id": "cadence-go", "name": "Cadence Go", "specs": ["On-ear", "Bluetooth", "Foldable"], "description": "The hinges fold inward for a snug fit in the carrying pouch."},
+      {"id": "sonora-open", "name": "Sonora Open", "specs": ["Over-ear", "Wired", "Open back"], "description": "Vented earcups let sound pass through for listening in a quiet room."},
+      {"id": "stillwater-h3", "name": "Stillwater H3", "specs": ["Over-ear", "Bluetooth", "30 hr battery"], "description": "A quick charge provides enough listening time for a short commute."},
+      {"id": "relay-desk", "name": "Relay Desk", "specs": ["On-ear", "USB-C", "Boom mic"], "description": "Flip up the microphone to mute calls from your desk."},
+      {"id": "cadence-max", "name": "Cadence Max", "specs": ["Over-ear", "Bluetooth", "Bass control"], "description": "A physical dial adjusts bass without opening an app."},
+      {"id": "relay-arena", "name": "Relay Arena", "specs": ["Over-ear", "2.4 GHz", "Low latency"], "description": "An included USB receiver keeps game audio in sync with the action."},
+      {"id": "stillwater-h9", "name": "Stillwater H9", "specs": ["Over-ear", "Bluetooth", "60 hr battery"], "description": "Connect to a phone and laptop at the same time and switch between calls."},
+      {"id": "sonora-mix", "name": "Sonora Mix", "specs": ["Over-ear", "Wired", "Swivel cups"], "description": "Rotating earcups allow one-ear monitoring while cueing tracks."},
+      {"id": "cadence-mini", "name": "Cadence Mini", "specs": ["On-ear", "Wired", "Volume limit"], "description": "The adjustable band fits smaller heads and the cord detaches for storage."},
+      {"id": "relay-hybrid", "name": "Relay Hybrid", "specs": ["Over-ear", "USB-C", "Detachable mic"], "description": "Remove the microphone when switching from meetings to music."},
+      {"id": "sonora-reference", "name": "Sonora Reference", "specs": ["Over-ear", "Wired", "Planar drivers"], "description": "Replaceable pads and a balanced cable suit extended listening sessions."}
+    ]
+  },
+  {
+    "category": "Wearables",
+    "fields": ["Case size", "Battery life", "Feature"],
+    "photos": [
+      "photo-1624096104992-9b4fa3a279dd",
+      "photo-1508685096489-7aacd43bd3b1",
+      "photo-1546868871-7041f2a55e12"
+    ],
+    "products": [
+      {"id": "ridgeline-watch", "name": "Ridgeline Watch", "specs": ["44 mm", "Up to 7 days", "GPS"], "description": "Track a run and review the route without carrying a phone."},
+      {"id": "tide-watch-s", "name": "Tide Watch S", "specs": ["40 mm", "Up to 4 days", "Swim tracking"], "description": "Set the pool length to count laps and record split times."},
+      {"id": "stride-watch-lite", "name": "Stride Watch Lite", "specs": ["38 mm", "Up to 10 days", "Step counter"], "description": "A glance at the watch face shows progress toward a daily step goal."},
+      {"id": "ridgeline-summit", "name": "Ridgeline Summit", "specs": ["47 mm", "Up to 21 days", "Altimeter"], "description": "Track elevation gain and check barometric trends during a hike."},
+      {"id": "tide-watch-pro", "name": "Tide Watch Pro", "specs": ["45 mm", "Up to 6 days", "Tide charts"], "description": "Save favorite beaches and check the next high tide from your wrist."},
+      {"id": "stride-watch-run", "name": "Stride Watch Run", "specs": ["42 mm", "Up to 9 days", "Pace alerts"], "description": "Set a target pace and get a vibration when drifting outside it."},
+      {"id": "bellway-classic", "name": "Bellway Classic", "specs": ["41 mm", "Up to 3 days", "Voice calls"], "description": "Answer calls on the watch when a paired phone is nearby."},
+      {"id": "bellway-slim", "name": "Bellway Slim", "specs": ["38 mm", "Up to 5 days", "Tap to pay"], "description": "A slim case slips under a cuff and supports contactless payments."},
+      {"id": "ridgeline-scout", "name": "Ridgeline Scout", "specs": ["43 mm", "Up to 14 days", "Compass"], "description": "Save a waypoint and check the bearing back to the trailhead."},
+      {"id": "stride-watch-pace", "name": "Stride Watch Pace", "specs": ["45 mm", "Up to 12 days", "Interval timer"], "description": "Program work and rest intervals before heading to the track."},
+      {"id": "bellway-steel", "name": "Bellway Steel", "specs": ["46 mm", "Up to 4 days", "Offline music"], "description": "Store playlists on the watch and listen through Bluetooth headphones."},
+      {"id": "tide-watch-ride", "name": "Tide Watch Ride", "specs": ["44 mm", "Up to 8 days", "Cycling mode"], "description": "Pair a cadence sensor to review pedaling speed after a ride."},
+      {"id": "stride-watch-daily", "name": "Stride Watch Daily", "specs": ["40 mm", "Up to 8 days", "Silent alarms"], "description": "A vibrating alarm provides a quiet wake-up on a shared schedule."}
+    ]
+  },
+  {
+    "category": "TVs",
+    "fields": ["Screen size", "Panel", "Refresh rate"],
+    "photos": [
+      "photo-1593359677879-a4bb92f829d1",
+      "photo-1593784991095-a205069470b6",
+      "photo-1461151304267-ccb24f4c716a"
+    ],
+    "products": [
+      {"id": "vista-q55", "name": "Vista Q55", "specs": ["55 in", "4K QLED", "120 Hz"], "description": "Variable refresh rate helps keep console games smooth."},
+      {"id": "crest-led-43", "name": "Crest LED 43", "specs": ["43 in", "4K LED", "60 Hz"], "description": "Three HDMI ports connect a streaming box, game console, and soundbar."},
+      {"id": "evening-o65", "name": "Evening O65", "specs": ["65 in", "4K OLED", "120 Hz"], "description": "Individually lit pixels preserve dark shadows in movie scenes."},
+      {"id": "vista-q75", "name": "Vista Q75", "specs": ["75 in", "4K QLED", "120 Hz"], "description": "A wide viewing angle keeps the picture clear from the side of the couch."},
+      {"id": "crest-mini-32", "name": "Crest Mini 32", "specs": ["32 in", "1080p LED", "60 Hz"], "description": "A narrow stand fits a small bedroom dresser or kitchen shelf."},
+      {"id": "evening-o48", "name": "Evening O48", "specs": ["48 in", "4K OLED", "120 Hz"], "description": "A low-latency input mode shortens the delay between a button press and the picture."},
+      {"id": "vista-m65", "name": "Vista M65", "specs": ["65 in", "4K Mini LED", "144 Hz"], "description": "Local dimming zones keep bright highlights separate from dark backgrounds."},
+      {"id": "crest-led-50", "name": "Crest LED 50", "specs": ["50 in", "4K LED", "60 Hz"], "description": "Use the voice remote to look up shows across streaming services."},
+      {"id": "evening-o77", "name": "Evening O77", "specs": ["77 in", "4K OLED", "120 Hz"], "description": "A thin panel mounts close to the wall in a dedicated movie room."},
+      {"id": "vista-q43", "name": "Vista Q43", "specs": ["43 in", "4K QLED", "60 Hz"], "description": "An ambient light sensor adjusts screen brightness throughout the day."},
+      {"id": "crest-led-65", "name": "Crest LED 65", "specs": ["65 in", "4K LED", "60 Hz"], "description": "A dialog setting lifts voices above background effects."},
+      {"id": "vista-m85", "name": "Vista M85", "specs": ["85 in", "4K Mini LED", "144 Hz"], "description": "An anti-glare coating reduces reflections in bright living rooms."},
+      {"id": "evening-o55", "name": "Evening O55", "specs": ["55 in", "4K OLED", "120 Hz"], "description": "A cinema preset preserves the original frame rate of films."}
+    ]
+  },
+  {
+    "category": "Appliances",
+    "fields": ["Capacity", "Power", "Feature"],
+    "photos": [
+      "photo-1570222094114-d054a817e56b",
+      "photo-1556911220-bff31c812dba"
+    ],
+    "products": [
+      {"id": "orchard-blender", "name": "Orchard Blender", "specs": ["64 fl oz", "1200 W", "Ice crush"], "description": "A pulse setting breaks up frozen fruit before blending smoothies."},
+      {"id": "daybreak-coffee-maker", "name": "Daybreak Coffee Maker", "specs": ["12 cups", "1000 W", "Programmable"], "description": "Set the brew timer the night before and wake up to a fresh pot."},
+      {"id": "orchard-personal-blender", "name": "Orchard Personal Blender", "specs": ["20 fl oz", "600 W", "Travel lid"], "description": "Blend directly in the cup and switch to the travel lid before leaving."},
+      {"id": "hearth-air-fryer", "name": "Hearth Air Fryer", "specs": ["6 qt", "1700 W", "Digital timer"], "description": "A removable basket lets you shake fries halfway through cooking."},
+      {"id": "orchard-pro-blender", "name": "Orchard Pro Blender", "specs": ["72 fl oz", "1500 W", "Variable speed"], "description": "Turn the speed dial slowly for chunky salsa or all the way up for a smooth puree."},
+      {"id": "daybreak-toaster", "name": "Daybreak Toaster", "specs": ["4 slices", "1500 W", "Bagel mode"], "description": "Two sets of controls toast each pair of slices to a different shade."},
+      {"id": "orchard-glass-blender", "name": "Orchard Glass Blender", "specs": ["48 fl oz", "900 W", "Glass pitcher"], "description": "A removable blade assembly makes it easy to rinse out the base."},
+      {"id": "hearth-slow-cooker", "name": "Hearth Slow Cooker", "specs": ["7 qt", "320 W", "Keep warm"], "description": "The cooker switches to warm after the scheduled cooking time."},
+      {"id": "orchard-shake-blender", "name": "Orchard Shake Blender", "specs": ["24 fl oz", "700 W", "Two cups"], "description": "Two lidded cups let you prepare different shakes in a single batch of prep."},
+      {"id": "daybreak-kettle", "name": "Daybreak Kettle", "specs": ["1.7 L", "1500 W", "Auto shutoff"], "description": "A water level window helps measure just enough for a pot of tea."},
+      {"id": "orchard-quiet-blender", "name": "Orchard Quiet Blender", "specs": ["56 fl oz", "1100 W", "Sound shield"], "description": "A hinged shield reduces noise during early morning meal prep."},
+      {"id": "hearth-rice-cooker", "name": "Hearth Rice Cooker", "specs": ["6 cups", "500 W", "Steam tray"], "description": "Steam vegetables on the tray while rice cooks underneath."},
+      {"id": "orchard-compact-blender", "name": "Orchard Compact Blender", "specs": ["32 fl oz", "800 W", "Three speeds"], "description": "A short pitcher fits under low cabinets on a small counter."}
+    ]
+  }
+]

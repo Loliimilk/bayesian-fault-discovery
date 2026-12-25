@@ -1,0 +1,30 @@
+{
+  "cities": [
+    {"id": "seattle", "name": "Seattle, WA", "region": "Washington", "timezone": "America/Los_Angeles"},
+    {"id": "portland", "name": "Portland, OR", "region": "Oregon", "timezone": "America/Los_Angeles"},
+    {"id": "san-diego", "name": "San Diego, CA", "region": "California", "timezone": "America/Los_Angeles"},
+    {"id": "phoenix", "name": "Phoenix, AZ", "region": "Arizona", "timezone": "America/Phoenix"},
+    {"id": "denver", "name": "Denver, CO", "region": "Colorado", "timezone": "America/Denver"},
+    {"id": "austin", "name": "Austin, TX", "region": "Texas", "timezone": "America/Chicago"},
+    {"id": "chicago", "name": "Chicago, IL", "region": "Illinois", "timezone": "America/Chicago"},
+    {"id": "boston", "name": "Boston, MA", "region": "Massachusetts", "timezone": "America/New_York"}
+  ],
+  "stores": [
+    {"id": "sea-ballard", "city_id": "seattle", "name": "Circuit Harbor Ballard", "address": "4102 Alder Cove Ave NW", "hours": "Mon-Sat 10 AM-8 PM, Sun 11 AM-6 PM"},
+    {"id": "sea-northgate", "city_id": "seattle", "name": "Circuit Harbor Northgate", "address": "181 NE Cedar Lock Way", "hours": "Mon-Sat 10 AM-9 PM, Sun 11 AM-7 PM"},
+    {"id": "pdx-pearl", "city_id": "portland", "name": "Circuit Harbor Pearl District", "address": "615 NW Fern Row", "hours": "Mon-Sat 10 AM-8 PM, Sun 11 AM-6 PM"},
+    {"id": "pdx-hawthorne", "city_id": "portland", "name": "Circuit Harbor Hawthorne", "address": "3821 SE Spruce Bend Blvd", "hours": "Mon-Sat 10 AM-8 PM, Sun 11 AM-6 PM"},
+    {"id": "san-mission", "city_id": "san-diego", "name": "Circuit Harbor Mission Valley", "address": "1733 Sandbar Center Dr", "hours": "Mon-Sat 10 AM-9 PM, Sun 11 AM-7 PM"},
+    {"id": "san-mesa", "city_id": "san-diego", "name": "Circuit Harbor Mira Mesa", "address": "8125 Kelp Ridge Rd", "hours": "Mon-Sat 10 AM-8 PM, Sun 11 AM-6 PM"},
+    {"id": "phx-midtown", "city_id": "phoenix", "name": "Circuit Harbor Midtown", "address": "304 E Copper Finch St", "hours": "Mon-Sat 10 AM-8 PM, Sun 11 AM-6 PM"},
+    {"id": "phx-paradise", "city_id": "phoenix", "name": "Circuit Harbor Paradise Valley", "address": "4512 E Mesa Kite Ln", "hours": "Mon-Sat 10 AM-9 PM, Sun 11 AM-7 PM"},
+    {"id": "den-cherry", "city_id": "denver", "name": "Circuit Harbor Cherry Creek", "address": "274 Snowcap Plaza", "hours": "Mon-Sat 10 AM-9 PM, Sun 11 AM-7 PM"},
+    {"id": "den-highland", "city_id": "denver", "name": "Circuit Harbor Highland", "address": "3135 W Cobalt Pass Ave", "hours": "Mon-Sat 10 AM-8 PM, Sun 11 AM-6 PM"},
+    {"id": "aus-domain", "city_id": "austin", "name": "Circuit Harbor The Domain", "address": "11620 Juniper Arcade", "hours": "Mon-Sat 10 AM-9 PM, Sun 11 AM-7 PM"},
+    {"id": "aus-south", "city_id": "austin", "name": "Circuit Harbor South Congress", "address": "2016 Limestone Bend Rd", "hours": "Mon-Sat 10 AM-8 PM, Sun 11 AM-6 PM"},
+    {"id": "chi-loop", "city_id": "chicago", "name": "Circuit Harbor The Loop", "address": "147 W Beacon Slip St", "hours": "Mon-Sat 10 AM-8 PM, Sun 11 AM-6 PM"},
+    {"id": "chi-lincoln", "city_id": "chicago", "name": "Circuit Harbor Lincoln Park", "address": "2528 N Lakeshore Grove Ave", "hours": "Mon-Sat 10 AM-8 PM, Sun 11 AM-6 PM"},
+    {"id": "bos-back", "city_id": "boston", "name": "Circuit Harbor Back Bay", "address": "211 Beacon Basin St", "hours": "Mon-Sat 10 AM-9 PM, Sun 11 AM-7 PM"},
+    {"id": "bos-seaport", "city_id": "boston", "name": "Circuit Harbor Seaport", "address": "55 Lantern Pier Rd", "hours": "Mon-Sat 10 AM-8 PM, Sun 11 AM-6 PM"}
+  ]
+}

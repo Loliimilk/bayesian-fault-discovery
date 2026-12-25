@@ -1,0 +1,49 @@
+{
+  "checkout": {
+    "city_id": "seattle",
+    "items": [
+      {
+        "product_id": "summit-x",
+        "quantity": 1
+      }
+    ]
+  },
+  "fixture_version": 1,
+  "inputs_sha256": "6771178a674ae3156ad422ca02c85f1f303f49d4a6657fc7f219577ca73d6c1e",
+  "owners": {
+    "catalog": {
+      "rows": {
+        "products": 80
+      },
+      "sha256": "1e974d5d814c001ad7adf8bcd7fc5b7d9ab90f9eb3e2135cc455a21fe4552d70"
+    },
+    "inventory": {
+      "rows": {
+        "cities": 8,
+        "stock": 1280,
+        "stores": 16
+      },
+      "sha256": "149150468a59659aedf5f0c5feef8e23aac1c195b725e2132108511982fdf467"
+    },
+    "order": {
+      "rows": {
+        "orders": 0
+      },
+      "sha256": "bfc78645fff96da7048eef69ec1296336e0fb7b59a16927f4ae72726fca12591"
+    },
+    "payment": {
+      "rows": {
+        "authorizations": 0
+      },
+      "sha256": "6b4918a8964322406a2cf81e4695061fd025f41716e38440b7c55a09127ac1b7"
+    },
+    "pricing": {
+      "rows": {
+        "prices": 80
+      },
+      "sha256": "e7645eb56d820eb10923dfbba2beddbe8278a447f02e133fb0c43bb9c8a64511"
+    }
+  },
+  "profile": "store-11-v1",
+  "snapshot_sha256": "290d7f60f0ffb2c64190f5a030a1e72b0c7168adc7971992237a2def0cb8f8d7"
+}
