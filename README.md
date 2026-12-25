@@ -23,17 +23,17 @@ compare search methods and check recovery.
 
 ## Project status
 
-This repository reconstructs a prototype and extends its design. The
-environment checks and publication safeguards are available today.
-The architecture above is a specification. The store, experiments and
-optimizer are still to come.
+The [service contracts](contracts/README.md) define the target order,
+database ownership and HTTP exchanges. You can check the examples and
+the diagram offline. The store, experiments and optimizer are still to come.
 
 ## Getting started
 
-From the repository root, check Python and Git without starting Docker.
+From the repository root, check Python, Git and the contracts without starting Docker.
 
 ```sh
 python -B tools/check_env.py
+python -B tests/test_contracts.py -v
 ```
 
 See the [development guide](docs/setup.md) for the optional container

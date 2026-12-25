@@ -1,0 +1,28 @@
+{
+  "browse": {
+    "http": [
+      ["gateway", "catalog"],
+      ["catalog", "inventory"],
+      ["catalog", "pricing"]
+    ],
+    "sql": [
+      ["catalog", "catalog-db"],
+      ["inventory", "inventory-db"],
+      ["pricing", "pricing-db"]
+    ]
+  },
+  "checkout": {
+    "http": [
+      ["gateway", "order"],
+      ["order", "inventory"],
+      ["order", "pricing"],
+      ["order", "payment"]
+    ],
+    "sql": [
+      ["order", "order-db"],
+      ["inventory", "inventory-db"],
+      ["pricing", "pricing-db"],
+      ["payment", "payment-db"]
+    ]
+  }
+}

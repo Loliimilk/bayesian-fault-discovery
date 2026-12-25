@@ -1,0 +1,33 @@
+{
+  "profile": "store-11-v1",
+  "entrypoint": "gateway",
+  "interfaces": {
+    "http": {
+      "api_version": "v1",
+      "port": 8080,
+      "management_port": 9090,
+      "liveness": "/healthz",
+      "readiness": "/readyz",
+      "metrics": "/metrics"
+    },
+    "postgresql": {
+      "port": 5432,
+      "liveness": "process",
+      "readiness": "pg_isready",
+      "owner_check": "SELECT 1"
+    }
+  },
+  "targets": [
+    {"name": "gateway", "role": "http"},
+    {"name": "catalog", "role": "http"},
+    {"name": "inventory", "role": "http"},
+    {"name": "pricing", "role": "http"},
+    {"name": "order", "role": "http"},
+    {"name": "payment", "role": "http"},
+    {"name": "catalog-db", "role": "postgresql", "owner": "catalog"},
+    {"name": "inventory-db", "role": "postgresql", "owner": "inventory"},
+    {"name": "pricing-db", "role": "postgresql", "owner": "pricing"},
+    {"name": "order-db", "role": "postgresql", "owner": "order"},
+    {"name": "payment-db", "role": "postgresql", "owner": "payment"}
+  ]
+}

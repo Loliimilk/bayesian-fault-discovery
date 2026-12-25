@@ -1,0 +1,125 @@
+{
+  "api_version": "v1",
+  "routes": {
+    "cities": {
+      "via": ["gateway", "catalog", "inventory"],
+      "method": "GET",
+      "path": "/api/cities",
+      "status": 200,
+      "response": [
+        {"id": "seattle", "name": "Seattle, WA", "region": "Washington", "timezone": "America/Los_Angeles", "store_count": 2}
+      ]
+    },
+    "stores": {
+      "via": ["gateway", "catalog", "inventory"],
+      "method": "GET",
+      "path": "/api/stores?city_id=seattle",
+      "status": 200,
+      "response": [
+        {"id": "sea-ballard", "city_id": "seattle", "name": "Circuit Harbor Ballard", "address": "4102 Alder Cove Ave NW", "hours": "Mon-Sat 10 AM-8 PM, Sun 11 AM-6 PM"},
+        {"id": "sea-northgate", "city_id": "seattle", "name": "Circuit Harbor Northgate", "address": "181 NE Cedar Lock Way", "hours": "Mon-Sat 10 AM-9 PM, Sun 11 AM-7 PM"}
+      ]
+    },
+    "browse": {
+      "via": ["gateway", "catalog"],
+      "method": "GET",
+      "path": "/api/products?city_id=seattle",
+      "status": 200,
+      "response": [
+        {
+          "id": "summit-x", "name": "Summit X", "category": "Phones",
+          "price_cents": 69999, "list_price_cents": 84999, "available_units": 3
+        },
+        {
+          "id": "summit-mini", "name": "Summit Mini", "category": "Phones",
+          "price_cents": 44999, "list_price_cents": 52999, "available_units": 2
+        }
+      ]
+    },
+    "checkout": {
+      "via": ["gateway", "order"],
+      "method": "POST",
+      "path": "/api/orders",
+      "headers": {"Idempotency-Key": "example-01-checkout-42"},
+      "request": {"city_id": "seattle", "items": [{"product_id": "summit-x", "quantity": 1}]},
+      "status": 201,
+      "response": {
+        "order_id": "order-42", "status": "confirmed",
+        "currency": "USD", "subtotal_cents": 69999, "shipping_cents": 0, "total_cents": 69999
+      }
+    },
+    "catalog_availability": {
+      "via": ["catalog", "inventory"],
+      "method": "POST",
+      "path": "/internal/availability",
+      "request": {"city_id": "seattle", "product_ids": ["summit-x", "summit-mini"]},
+      "status": 200,
+      "response": [
+        {"product_id": "summit-mini", "available_units": 2},
+        {"product_id": "summit-x", "available_units": 3}
+      ]
+    },
+    "prices": {
+      "via": ["catalog", "pricing"],
+      "method": "POST",
+      "path": "/internal/prices",
+      "request": {"product_ids": ["summit-x", "summit-mini"]},
+      "status": 200,
+      "response": [
+        {"product_id": "summit-x", "price_cents": 69999, "list_price_cents": 84999},
+        {"product_id": "summit-mini", "price_cents": 44999, "list_price_cents": 52999}
+      ]
+    },
+    "order_availability": {
+      "via": ["order", "inventory"],
+      "method": "POST",
+      "path": "/internal/availability",
+      "request": {"city_id": "seattle", "product_ids": ["summit-x"]},
+      "status": 200,
+      "response": [{"product_id": "summit-x", "available_units": 3}]
+    },
+    "quote": {
+      "via": ["order", "pricing"],
+      "method": "POST",
+      "path": "/internal/quotes",
+      "request": {"items": [{"product_id": "summit-x", "quantity": 1}]},
+      "status": 200,
+      "response": {"currency": "USD", "subtotal_cents": 69999, "shipping_cents": 0, "total_cents": 69999}
+    },
+    "authorize": {
+      "via": ["order", "payment"],
+      "method": "POST",
+      "path": "/internal/authorizations",
+      "headers": {"Idempotency-Key": "example-01-checkout-42"},
+      "request": {"order_id": "order-42", "currency": "USD", "amount_cents": 69999},
+      "status": 201,
+      "response": {
+        "order_id": "order-42", "authorization_id": "auth-42", "status": "authorized",
+        "currency": "USD", "amount_cents": 69999
+      }
+    },
+    "lookup": {
+      "via": ["order", "payment"],
+      "method": "GET",
+      "path": "/internal/authorizations",
+      "headers": {"Idempotency-Key": "example-01-checkout-42"},
+      "status": 200,
+      "response": {
+        "order_id": "order-42", "authorization_id": "auth-42", "status": "authorized",
+        "currency": "USD", "amount_cents": 69999
+      }
+    }
+  },
+  "errors": [
+    {"status": 400, "body": {"error": {"code": "invalid_request", "message": "A quantity must be an integer from 1 to 99."}}},
+    {"status": 404, "body": {"error": {"code": "unknown_city", "message": "City not found."}}},
+    {"status": 404, "body": {"error": {"code": "unknown_product", "message": "Product not found."}}},
+    {"status": 404, "body": {"error": {"code": "authorization_not_found", "message": "No authorization is visible for this key."}}},
+    {"status": 409, "body": {"error": {"code": "insufficient_stock", "message": "The requested quantity is unavailable."}}},
+    {"status": 409, "body": {"error": {"code": "idempotency_conflict", "message": "This key belongs to a different request."}}},
+    {"status": 409, "body": {"error": {"code": "in_progress", "message": "This request is still in progress."}}},
+    {"status": 500, "body": {"error": {"code": "internal_error", "message": "The request could not be completed."}}},
+    {"status": 503, "body": {"error": {"code": "dependency_unavailable", "message": "A required service is unavailable."}}},
+    {"status": 504, "body": {"error": {"code": "dependency_timeout", "message": "A required service did not respond in time."}}}
+  ]
+}
