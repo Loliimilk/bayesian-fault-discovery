@@ -65,6 +65,12 @@ def parse_body(headers, stream):
         raise invalid() from None
 
 
+def request_key(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", value):
+        raise invalid()
+    return value
+
+
 class KeyedRoute:
     """Pass one validated, case-sensitive request key only to routes that need it."""
 
@@ -73,9 +79,9 @@ class KeyedRoute:
 
     def dispatch(self, query, body, headers):
         keys = headers.get_all("Idempotency-Key", [])
-        if len(keys) != 1 or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", keys[0]):
+        if len(keys) != 1:
             raise invalid()
-        return self.handle(query, body, keys[0])
+        return self.handle(query, body, request_key(keys[0]))
 
 
 def handler_for(routes):

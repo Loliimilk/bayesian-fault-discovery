@@ -66,7 +66,7 @@ class OrderTests(unittest.TestCase):
             ("quote", EXAMPLES["quote"]["request"], None),
             ("pending", ORDER_ID, EXAMPLES["quote"]["response"]),
             ("authorize", EXAMPLES["authorize"]["request"], KEY),
-            ("confirmed", ORDER_ID, "auth-42", CHECKOUT["response"]),
+            ("confirmed", KEY, ORDER_ID, "auth-42", EXAMPLES["quote"]["response"]),
         ])
 
     def test_multiple_products_reversed_stock_and_shipping(self):
@@ -177,7 +177,7 @@ class JournalTests(unittest.TestCase):
     def test_state_transition_requires_exactly_one_row(self):
         self.execute.return_value.rowcount = 0
         with self.assertRaises(ApiError) as exc:
-            self.journal.confirm(ORDER_ID, "auth-42", CHECKOUT["response"])
+            self.journal.confirm(KEY, ORDER_ID, "auth-42", EXAMPLES["quote"]["response"])
         self.assertEqual(exc.exception.status, 409)
 
 

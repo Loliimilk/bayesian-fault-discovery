@@ -1,4 +1,5 @@
 """Run a store service and its dependencies in a disposable project."""
+from contextlib import contextmanager
 from pathlib import Path
 import secrets
 import shutil
@@ -12,7 +13,8 @@ sys.path.insert(0, str(ROOT))
 from apps.store import fixtures
 
 
-def check_service(owner, expected, checks):
+@contextmanager
+def service_stack(owner):
     if owner not in ("inventory", "pricing", "catalog", "payment", "order"):
         raise ValueError("Unsupported service")
     project = "bfdcheck" + secrets.token_hex(8)
@@ -33,46 +35,51 @@ def check_service(owner, expected, checks):
         modules = [path for app in owners for path in (f"migrate_{app}.py", f"{app}.py")]
         for name in ("Dockerfile.service", ".dockerignore", "requirements.lock", "database.py",
                      "fixtures.py", "migration.py", "service_db.py", "http_service.py",
-                     "cart.py", "downstream.py", *modules):
+                     "cart.py", "downstream.py", "journal_audit.py", "recovery.py", *modules):
             shutil.copyfile(ROOT / "apps/store" / name, store / name)
         shutil.copytree(ROOT / "apps/store/seed", store / "seed")
-        probe = (ROOT / f"tests/{owner}_probe.py").read_bytes()
-        database = owner + "-db"
 
         with disposable_stack(folder, project, owners) as (docker, compose):
             def run(*args, stdin=None):
                 return docker(*compose, *args, stdin=stdin)
 
-            def verify(mode):
-                result = run("exec", "-T", owner, "python", "-B", "-", mode, expected, stdin=probe)
-                print(result.decode().strip(), flush=True)
-
-            def sql(statement):
-                return run("exec", "-T", "--user", "postgres", database, "psql", "-XAt",
-                           "-v", "ON_ERROR_STOP=1", "-d", owner, stdin=statement.encode())
-
-            def repeat_migration():
-                run("run", "--rm", "--no-deps", owner + "-init")
-
             run("up", "--build", "--wait", "--wait-timeout", "120", owner)
             running = run("ps", "--services", "--status", "running").decode().split()
             expected_services = {name for app in owners for name in (app, app + "-db")}
             require(set(running) == expected_services, "Unexpected running services")
-            verify("baseline")
-            check_persistence = checks(verify, sql, repeat_migration)
-            if check_persistence:
-                run("up", "--no-deps", "--force-recreate", "--wait", "--wait-timeout", "90", owner)
-                check_persistence("recreated")
-            for dependency in dependencies:
-                run("stop", dependency)
-                verify(dependency + "-offline")
-                run("up", "--no-deps", "--wait", "--wait-timeout", "90", dependency)
-                verify(dependency + "-restored")
-            run("stop", database)
-            verify("offline")
-            run("up", "--wait", "--wait-timeout", "90", database)
-            if check_persistence:
-                check_persistence("recovered")
-            else:
-                verify("recovered")
+            yield run, dependencies
             run("logs", "--no-color")
+
+
+def check_service(owner, expected, checks):
+    probe = (ROOT / f"tests/{owner}_probe.py").read_bytes()
+    database = owner + "-db"
+    with service_stack(owner) as (run, dependencies):
+        def verify(mode):
+            result = run("exec", "-T", owner, "python", "-B", "-", mode, expected, stdin=probe)
+            print(result.decode().strip(), flush=True)
+
+        def sql(statement):
+            return run("exec", "-T", "--user", "postgres", database, "psql", "-XAt",
+                       "-v", "ON_ERROR_STOP=1", "-d", owner, stdin=statement.encode())
+
+        def repeat_migration():
+            run("run", "--rm", "--no-deps", owner + "-init")
+
+        verify("baseline")
+        check_persistence = checks(verify, sql, repeat_migration)
+        if check_persistence:
+            run("up", "--no-deps", "--force-recreate", "--wait", "--wait-timeout", "90", owner)
+            check_persistence("recreated")
+        for dependency in dependencies:
+            run("stop", dependency)
+            verify(dependency + "-offline")
+            run("up", "--no-deps", "--wait", "--wait-timeout", "90", dependency)
+            verify(dependency + "-restored")
+        run("stop", database)
+        verify("offline")
+        run("up", "--wait", "--wait-timeout", "90", database)
+        if check_persistence:
+            check_persistence("recovered")
+        else:
+            verify("recovered")

@@ -75,7 +75,8 @@ key with a 409 response. Lookups and uniqueness use the full key.
 A missing decision can still be in flight. A caller that times out
 must keep the original outcome and use GET to check for a late commit.
 It must never infer a failed authorization from a single 404 or issue
-an automatic retry. Order reconciliation is a later step.
+an automatic retry. See [reconciliation](reconciliation.md) for the
+owner checks and the recovery procedure.
 
 Port 9090 exposes liveness, local database readiness and service
 identity. A database outage leaves liveness available while readiness

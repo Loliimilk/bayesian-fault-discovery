@@ -58,12 +58,13 @@ class OrderJournal:
             WHERE order_id = %s AND status = 'checking'
         """, (json.dumps(quote), order_id))
 
-    def confirm(self, order_id, authorization_id, response):
+    def confirm(self, key, order_id, authorization_id, quote):
         self.update("""
             UPDATE orders SET status = 'confirmed', authorization_id = %s,
                               http_status = 201, response = %s::jsonb
-            WHERE order_id = %s AND status = 'pending'
-        """, (authorization_id, json.dumps(response), order_id))
+            WHERE idempotency_key = %s AND order_id = %s
+              AND status = 'pending' AND quote = %s::jsonb
+        """, (authorization_id, json.dumps(confirmation(order_id, quote)), key, order_id, json.dumps(quote)))
 
 
 def post(service, address, path, body, key=None):
@@ -99,8 +100,7 @@ def check_stock(inventory, city, quantities):
         raise ApiError(409, "insufficient_stock", "This item is unavailable in the requested quantity.")
 
 
-def get_quote(pricing, items):
-    data = post("Pricing", pricing, "/internal/quotes", {"items": items})
+def validate_quote(data):
     fields = ("subtotal_cents", "shipping_cents", "total_cents")
     if (not isinstance(data, dict) or set(data) != {"currency", *fields} or data["currency"] != "USD"
             or any(type(data[k]) is not int or data[k] < 0 for k in fields)
@@ -110,9 +110,12 @@ def get_quote(pricing, items):
     return data
 
 
-def authorize(payment, key, order_id, quote):
-    body = {"order_id": order_id, "currency": "USD", "amount_cents": quote["total_cents"]}
-    data = post("Payment", payment, "/internal/authorizations", body, key)
+def payment_request(order_id, quote):
+    return {"order_id": order_id, "currency": quote["currency"], "amount_cents": quote["total_cents"]}
+
+
+def verified_authorization(data, order_id, quote):
+    body = payment_request(order_id, quote)
     if (not isinstance(data, dict) or set(data) != {*body, "status", "authorization_id"}
             or data["status"] != "authorized" or type(data["amount_cents"]) is not int
             or any(data[k] != value for k, value in body.items())):
@@ -121,6 +124,16 @@ def authorize(payment, key, order_id, quote):
         return identifier(data["authorization_id"])
     except ApiError:
         raise unavailable("Payment") from None
+
+
+def authorize(payment, key, order_id, quote):
+    body = payment_request(order_id, quote)
+    data = post("Payment", payment, "/internal/authorizations", body, key)
+    return verified_authorization(data, order_id, quote)
+
+
+def confirmation(order_id, quote):
+    return {"order_id": order_id, "status": "confirmed", **quote}
 
 
 def routes(journal, inventory, pricing, payment):
@@ -135,7 +148,7 @@ def routes(journal, inventory, pricing, payment):
             return replay
         try:
             check_stock(inventory, city, quantities)
-            quote = get_quote(pricing, body["items"])
+            quote = validate_quote(post("Pricing", pricing, "/internal/quotes", {"items": body["items"]}))
         except ApiError as error:
             journal.fail(order_id, error)
             raise
@@ -143,9 +156,8 @@ def routes(journal, inventory, pricing, payment):
         # After this commit even a lost reply must never trigger another POST.
         journal.pending(order_id, quote)
         authorization_id = authorize(payment, key, order_id, quote)
-        response = {"order_id": order_id, "status": "confirmed", **quote}
-        journal.confirm(order_id, authorization_id, response)
-        return 201, response
+        journal.confirm(key, order_id, authorization_id, quote)
+        return 201, confirmation(order_id, quote)
 
     return {("POST", "/api/orders"): checkout}
 

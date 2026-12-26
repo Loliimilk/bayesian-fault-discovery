@@ -12,12 +12,11 @@ def unavailable(service):
 def exchange(service, address, path, body=None, key=None):
     connection = HTTPConnection(*address, timeout=2)
     try:
+        headers = {} if key is None else {"Idempotency-Key": key}
         if body is None:
-            connection.request("GET", path)
+            connection.request("GET", path, headers=headers)
         else:
-            headers = {"Content-Type": "application/json"}
-            if key is not None:
-                headers["Idempotency-Key"] = key
+            headers["Content-Type"] = "application/json"
             connection.request("POST", path, json.dumps(body), headers)
         with connection.getresponse() as response:
             status = response.status

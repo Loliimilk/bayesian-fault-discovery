@@ -84,8 +84,9 @@ until the outcome can be established.
 Order does not coordinate a distributed transaction. An interruption
 can leave a checking or pending row. Do not retry an uncertain payment
 under a fresh key. Readiness on port 9090 checks only the local database.
-It cannot establish that all orders have settled. Reconciliation and
-the experiment readiness gate are separate follow-up work.
+It cannot establish that all orders have settled. After traffic drains,
+run [reconciliation](reconciliation.md) to check both journals and
+recover matching pending orders.
 
 ## Start a persistent local instance
 
