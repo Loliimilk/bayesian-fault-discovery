@@ -68,7 +68,8 @@ class GatewayTests(unittest.TestCase):
     def test_storefront_is_local_and_serves_only_the_bundle(self):
         for path, filename, mime in (("/", "index.html", "text/html"),
                                      ("/styles.css", "styles.css", "text/css"),
-                                     ("/app.js", "app.js", "text/javascript")):
+                                     ("/app.js", "app.js", "text/javascript"),
+                                     ("/checkout.mjs", "checkout.mjs", "text/javascript")):
             with self.subTest(path=path):
                 client = HTTPConnection(*self.address, timeout=3)
                 try:
@@ -84,6 +85,12 @@ class GatewayTests(unittest.TestCase):
                     client.close()
                 self.assertEqual(self.request(path + "?file=secret")[0], 400)
                 self.assertEqual(self.request(path, b"{}")[0], 404)
+        self.assertFalse(self.calls)
+
+    def test_unknown_post_returns_json_even_with_a_body(self):
+        status, data = self.request("/checkout.mjs", b"x" * MAX_BODY)
+        self.assertEqual(status, 404)
+        self.assertEqual(json.loads(data)["error"]["code"], "route_not_found")
         self.assertFalse(self.calls)
 
     def test_reads_use_catalog_and_pass_the_selected_city(self):

@@ -28,3 +28,4 @@ storefront/*
 !storefront/index.html
 !storefront/styles.css
 !storefront/app.js
+!storefront/checkout.mjs

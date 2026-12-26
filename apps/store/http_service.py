@@ -116,6 +116,12 @@ def handler_for(routes):
                 raise invalid()
             route = routes.get((self.command, url.path))
             if route is None:
+                # Reject wrong-method storefront POSTs without a reset from
+                # closing a socket with an unread, bounded request body.
+                lengths = self.headers.get_all("Content-Length", [])
+                if (self.command == "POST" and len(lengths) == 1
+                        and re.fullmatch(r"[0-9]{1,5}", lengths[0]) and int(lengths[0]) <= MAX_BODY):
+                    self.rfile.read(int(lengths[0]))
                 raise ApiError(404, "route_not_found", "Route not found.")
             body = None
             if self.command == "POST":

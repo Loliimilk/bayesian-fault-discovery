@@ -2,7 +2,7 @@
 
 Gateway is the only service with a host port in the local Compose stack.
 It listens on `127.0.0.1:8787` by default. It exposes four JSON routes.
-The [storefront](storefront.md) uses three additional GET routes.
+The [storefront](storefront.md) uses four additional GET routes.
 Gateway reads the bundled files at startup and serves them locally.
 
 ## Reproduce the checks
@@ -25,7 +25,7 @@ a free loopback port for this check. The client runs on the host. It
 places an order before browsing, replays it, changes the request under
 the same key and checks the Seattle listing. It also checks that the
 application port cannot read management routes or internal files.
-It compares the three served files with the checkout on disk. See the
+It compares the four served files with the checkout on disk. See the
 [interactive checks](storefront.md) for the browser behavior.
 
 The test stops Pricing inside its own project. The product listing and
@@ -56,6 +56,7 @@ With the default port, open the following paths under
 | `GET /` | Local | 200 with the Circuit Harbor page |
 | `GET /styles.css` | Local | 200 with the stylesheet |
 | `GET /app.js` | Local | 200 with the browser script |
+| `GET /checkout.mjs` | Local | 200 with the checkout module |
 | `GET /api/cities` | Catalog | 200 with eight cities |
 | `GET /api/stores?city_id=seattle` | Catalog | 200 with two stores |
 | `GET /api/products?city_id=seattle` | Catalog | 200 with 80 products |

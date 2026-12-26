@@ -150,6 +150,10 @@ def routes(journal, inventory, pricing, payment):
             check_stock(inventory, city, quantities)
             quote = validate_quote(post("Pricing", pricing, "/internal/quotes", {"items": body["items"]}))
         except ApiError as error:
+            # A bare 503/504 can also mean Payment already acted. Only expose
+            # this marker if saving the pre-authorization failure succeeds.
+            if error.status in (503, 504):
+                error.body["error"]["order_status"] = "failed"
             journal.fail(order_id, error)
             raise
 

@@ -41,7 +41,8 @@ def check(run):
 
     probe = (ROOT / "tests/gateway_probe.py").read_bytes()
     print(run("exec", "-T", "gateway", "python", "-B", "-", stdin=probe).decode().strip(), flush=True)
-    for path, filename in (("/", "index.html"), ("/styles.css", "styles.css"), ("/app.js", "app.js")):
+    for path, filename in (("/", "index.html"), ("/styles.css", "styles.css"),
+                           ("/app.js", "app.js"), ("/checkout.mjs", "checkout.mjs")):
         client = HTTPConnection(host, int(port), timeout=5)
         try:
             client.request("GET", path)
@@ -77,6 +78,7 @@ def check(run):
             "Pricing outage affected location data")
     request(BROWSE, 503, code="dependency_unavailable")
     failed = request(CHECKOUT, 503, BODY, "offline", "dependency_unavailable")
+    require(failed["error"].get("order_status") == "failed", "Missing pre-authorization failure")
     require(request(CHECKOUT, 201, BODY, KEY) == receipt, "Stored receipt unavailable")
     run("up", "--no-deps", "--wait", "--wait-timeout", "90", "pricing")
     require(request(CITIES, 200) == cities and request(STORES, 200) == stores,

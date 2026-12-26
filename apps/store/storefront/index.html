@@ -11,7 +11,7 @@
     />
     <title>Circuit Harbor | Electronics &amp; Appliances</title>
     <link rel="stylesheet" href="./styles.css" />
-    <script src="./app.js" defer></script>
+    <script type="module" src="./app.js"></script>
   </head>
   <body>
     <noscript>Enable JavaScript to browse products and check availability.</noscript>
@@ -188,14 +188,25 @@
         <div class="footer-brand"><a class="brand brand-inverse" href="#top"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-copy"><strong>Circuit Harbor</strong><small>Electronics &amp; appliances</small></span></a><p>Tech for home, work, and play.</p></div>
         <div class="footer-column"><h3>Customer service</h3><a href="#delivery">Shipping &amp; pickup</a><a href="#delivery">Returns &amp; warranties</a><a href="#stores">Stores</a></div>
         <div class="footer-column"><h3>Help</h3><a href="tel:+12065550144">(206) 555-0144</a><a href="#delivery">Shipping &amp; pickup</a><span>Daily, 9 AM–9 PM PT</span></div>
-        <div class="footer-demo"><h3>Demo store</h3><p>Products, prices, and locations are fictional. Your cart stays in this browser.</p><a class="footer-top" href="#top">Back to top <span aria-hidden="true">↑</span></a></div>
+        <div class="footer-demo"><h3>Demo store</h3><p>Products, prices, and locations are fictional. Checkout is simulated. No real payments are made.</p><a class="footer-top" href="#top">Back to top <span aria-hidden="true">↑</span></a></div>
       </div>
       <div class="container footer-bottom"><span>© 2026 Circuit Harbor</span><span>Photos from Unsplash</span></div>
     </footer>
 
     <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
     <aside inert role="dialog" aria-modal="true" class="cart-drawer" id="cartDrawer" aria-labelledby="cartTitle" aria-hidden="true">
-      <div class="drawer-head"><div><h2 id="cartTitle">Cart <span id="drawerCount">(0)</span></h2></div><button class="icon-button close-drawer" type="button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+      <div class="drawer-head"><div><h2 id="cartTitle"><span id="drawerLabel">Cart</span> <span id="drawerCount">(0)</span></h2></div><button class="icon-button close-drawer" type="button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+      <section id="orderReceipt" class="order-receipt" aria-labelledby="receiptTitle" hidden>
+        <h3 id="receiptTitle">Demo order confirmed</h3>
+        <p>No money was charged.</p>
+        <dl>
+          <div><dt>Order ID</dt><dd id="receiptId"></dd></div>
+          <div><dt>Subtotal</dt><dd id="receiptSubtotal"></dd></div>
+          <div><dt>Shipping</dt><dd id="receiptShipping"></dd></div>
+          <div><dt>Total before tax</dt><dd id="receiptTotal"></dd></div>
+        </dl>
+        <button class="button button-outline button-wide close-drawer" type="button">Keep shopping</button>
+      </section>
       <div class="cart-items" id="cartItems"></div>
       <div class="cart-empty" id="cartEmpty"><span class="empty-bag"><svg class="icon"><use href="#i-bag"/></svg></span><strong>Your cart is empty</strong><p>Add items to see them here.</p><button class="button button-primary close-drawer" type="button">Keep shopping</button></div>
       <div class="cart-footer" id="cartFooter" hidden>
@@ -203,8 +214,10 @@
         <div class="subtotal-row"><span>Standard shipping</span><span id="cartShipping">$0.00</span></div>
         <div class="subtotal-row"><span>Total before tax</span><strong id="cartTotal">$0.00</strong></div>
         <p id="shippingNote"></p>
-        <button class="button button-primary button-wide close-drawer" type="button">Keep shopping</button>
-        <small>Cart preview only. No order has been placed.</small>
+        <p id="checkoutStatus" role="status"></p>
+        <div id="checkoutReference"></div>
+        <button id="checkoutButton" class="button button-primary button-wide" type="button" aria-describedby="checkoutNote">Place demo order</button>
+        <small id="checkoutNote">Simulated checkout. No real payment.</small>
       </div>
     </aside>
 

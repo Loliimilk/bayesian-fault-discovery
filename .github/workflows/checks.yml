@@ -51,3 +51,6 @@ jobs:
 
       - name: Run offline tests
         run: python -B -m unittest discover -s tests -v
+
+      - name: Test storefront checkout
+        run: node --test tests/checkout.test.mjs

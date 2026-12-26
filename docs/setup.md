@@ -1,6 +1,9 @@
 # Development setup
 
-Run these commands from the repository root. Use `python3` if your shell does not provide `python`. The current checks use the Python standard library.
+Run these commands from the repository root. Use `python3` if your shell does not provide `python`. The Python checks use the standard library. The [storefront tests](storefront.md)
+use the Node.js test runner (Node.js 22 or later) and require no packages.
+Run `node --test tests/checkout.test.mjs` from the same directory.
+Node.js is only needed for these tests.
 
 ## 1. Check the basic tools
 

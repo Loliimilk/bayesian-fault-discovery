@@ -1,3 +1,5 @@
+import { cartKey, makeAttempt, restoreCart, submit } from "./checkout.mjs";
+
 let products = [];
 const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -54,6 +56,17 @@ let showingFavorites = false;
 const pageSize = 8;
 let visibleLimit = pageSize;
 let cart = {};
+let cartRevision;
+let pending = null;
+let submitting = false;
+let savingCart = 0;
+let changingCity = false;
+let checkoutNotice = "";
+let storageIssue = "";
+let receipt = null;
+const checkoutButton = document.querySelector("#checkoutButton");
+const receiptPanel = document.querySelector("#orderReceipt");
+const frozen = () => submitting || Boolean(pending);
 let favorites = new Set();
 let compared = new Set();
 let cities = [];
@@ -217,27 +230,40 @@ const controls = document.querySelectorAll("header :disabled, main :disabled");
 async function initializeStore() {
   cities = await fetchJson("/api/cities", true);
   if (!cities.length) throw new Error("No cities configured");
-  const selected = cities.find((city) => city.id === activeCityId) ?? cities[0];
+  let saved = { cart: {}, pending: null };
+  try {
+    cartRevision = localStorage.getItem(cartKey);
+    saved = restoreCart(cartRevision);
+  } catch {
+    storageIssue = "Cannot read the saved cart. Check browser storage and reload before checkout.";
+  }
+  const cityId = saved.city ?? activeCityId;
+  const selected = cities.find((city) => city.id === cityId) ?? cities[0];
   await loadCityData(selected.id, true);
-  cart = cleanCart(safeRead("circuit-harbor-cart", {}));
+  cart = cleanCart(saved.cart);
+  pending = saved.pending;
+  if (pending && (cityId !== selected.id || Object.keys(cart).length !== Object.keys(saved.cart).length)) {
+    throw new Error("Saved order no longer matches the catalog");
+  }
   favorites = new Set(cleanIds(safeRead("circuit-harbor-favorites", [])));
   compared = new Set(cleanIds(safeRead("circuit-harbor-compare", []), 4));
   renderProducts();
-  updateCart();
   controls.forEach((control) => { control.disabled = false; });
+  updateCart();
+  if (pending) openCart();
 }
 
 async function selectCity(cityId) {
   cityDialog.close();
   const city = cities.find((item) => item.id === cityId);
   if (!city || city.id === activeCityId || cityButton.disabled) return;
-  cityButton.disabled = true;
+  changingCity = true;
+  updateCart();
   resultsSummary.textContent = `Checking availability in ${city.name}…`;
   try {
     await loadCityData(city.id);
     save("circuit-harbor-city", activeCityId);
     renderProducts();
-    updateCart();
     if (compareDialog.open) openCompare();
     if (detailDialog.open) detailDialog.close();
     showToast(`Shopping in ${city.name}`);
@@ -245,7 +271,8 @@ async function selectCity(cityId) {
     resultsSummary.textContent = "Could not load availability. Your previous city is still selected.";
     showToast("Could not switch cities");
   } finally {
-    cityButton.disabled = false;
+    changingCity = false;
+    updateCart();
     if (document.activeElement === document.body) cityButton.focus({ preventScroll: true });
   }
 }
@@ -289,7 +316,7 @@ function productCard(product) {
         <div class="product-stock${available(product) ? "" : " unavailable"}"><span class="stock-dot"></span>${escapeHtml(stockLabel(product))}</div>
         <div class="price-row"><strong class="current-price">${money(product.price_cents)}</strong><span class="old-price">${money(product.list_price_cents)}</span></div>
         <p class="savings">You save <strong>${money(product.list_price_cents - product.price_cents)}</strong></p>
-        <div class="card-actions"><button class="add-to-cart" type="button" data-add="${escapeHtml(product.id)}" ${available(product) ? "" : "disabled"}>Add to cart</button></div>
+        <div class="card-actions"><button class="add-to-cart" type="button" data-add="${escapeHtml(product.id)}" ${available(product) && !frozen() ? "" : "disabled"}>Add to cart</button></div>
       </div>
     </article>`;
 }
@@ -355,9 +382,12 @@ function updateCart() {
       <button class="remove-cart-item" type="button" data-remove="${escapeHtml(id)}" aria-label="Remove item">×</button>
     </div>`;
   }).join("");
-  cartEmpty.hidden = itemCount > 0;
+  cartEmpty.hidden = itemCount > 0 || Boolean(receipt);
+  receiptPanel.hidden = !receipt;
   cartFooter.hidden = itemCount === 0;
-  document.querySelector("#drawerCount").textContent = `(${itemCount})`;
+  document.querySelector("#drawerLabel").textContent = receipt ? "Order receipt" : "Cart";
+  document.querySelector("#drawerCount").textContent = receipt ? "" : `(${itemCount})`;
+  document.querySelector("#shippingNote").hidden = frozen();
   const shipping = subtotal === 0 || subtotal >= freeShippingCents ? 0 : shippingCents;
   const blocked = entries.some((product) => cart[product.id] > product.available_units);
   document.querySelector("#cartSubtotal").textContent = money(subtotal);
@@ -366,20 +396,65 @@ function updateCart() {
   document.querySelector("#shippingNote").textContent = blocked
     ? "Some quantities exceed local stock. Reduce them or choose another city."
     : shipping ? `Add ${money(freeShippingCents - subtotal)} for free shipping.` : "You qualify for free shipping.";
-  save("circuit-harbor-cart", cart);
+  const locked = frozen();
+  cityButton.disabled = changingCity || locked;
+  if (locked) cartItems.querySelectorAll("button").forEach((button) => { button.disabled = true; });
+  document.querySelectorAll("[data-add], [data-detail-add]").forEach((button) => {
+    const id = button.dataset.add ?? button.dataset.detailAdd;
+    button.disabled = locked || !products.some((item) => item.id === id && available(item));
+  });
+  checkoutButton.disabled = submitting || savingCart > 0 || changingCity || Boolean(storageIssue) || !itemCount || (!pending && blocked);
+  checkoutButton.textContent = submitting ? "Submitting…" : pending ? "Retry same order" : "Place demo order";
+  document.querySelector("#checkoutStatus").textContent = storageIssue || checkoutNotice ||
+    (pending ? "Confirmation is missing. Retry with the original order details." : "");
+  document.querySelector("#checkoutReference").textContent = pending ? `Request ID: ${pending.key}` : "";
   updateBadges();
 }
 
-function addToCart(id) {
+// Do not let a stale tab replace another tab's pending request or cleared cart.
+function persist(value) {
+  if (storageIssue || localStorage.getItem(cartKey) !== cartRevision) throw new Error("Stale cart");
+  const raw = JSON.stringify(value);
+  localStorage.setItem(cartKey, raw);
+  cartRevision = raw;
+}
+
+function storageFailure() {
+  storageIssue = "Cart changed or storage is unavailable. Reload before checking out.";
+  showToast(storageIssue);
+}
+
+async function editCart(change) {
+  if (frozen()) return;
+  change();
+  receipt = null;
+  checkoutNotice = "";
+  savingCart++;
+  updateCart();
+  const snapshot = { ...cart };
+  try {
+    if (navigator.locks) await navigator.locks.request(cartKey, () => persist(snapshot));
+    else persist(snapshot);
+  } catch {
+    storageFailure();
+  } finally {
+    savingCart--;
+    updateCart();
+  }
+}
+
+async function addToCart(id) {
+  if (frozen()) return;
   const item = products.find((product) => product.id === id);
   if (!item || !available(item)) return;
   if (cart[id] >= Math.min(maxQuantity, item.available_units)) {
     showToast(`Limit of ${Math.min(maxQuantity, item.available_units)} in this city`);
     return;
   }
-  cart[id] = (cart[id] || 0) + 1;
-  updateCart();
-  showToast(`Added ${item.name} to your cart`);
+  await editCart(() => {
+    cart[id] = Math.min((cart[id] || 0) + 1, maxQuantity, item.available_units);
+  });
+  if (!storageIssue && !frozen()) showToast(`Added ${item.name} to your cart`);
 }
 
 function toggleSet(set, storageKey, id, label) {
@@ -411,6 +486,71 @@ function toggleSet(set, storageKey, id, label) {
   updateBadges();
 }
 
+function showReceipt(data) {
+  receipt = data;
+  document.querySelector("#receiptId").textContent = data.order_id;
+  document.querySelector("#receiptSubtotal").textContent = money(data.subtotal_cents);
+  document.querySelector("#receiptShipping").textContent = money(data.shipping_cents);
+  document.querySelector("#receiptTotal").textContent = money(data.total_cents);
+}
+
+async function placeOrder() {
+  if (checkoutButton.disabled || submitting) return;
+  if (!navigator.locks || !crypto.randomUUID) {
+    storageIssue = "Checkout needs a current browser on localhost or HTTPS.";
+    updateCart();
+    return;
+  }
+  submitting = true;
+  checkoutNotice = "Waiting for order confirmation…";
+  updateCart();
+  try {
+    await navigator.locks.request(cartKey, async () => {
+      if (!pending) {
+        const attempt = makeAttempt(activeCityId, cart, `web-${crypto.randomUUID()}`);
+        persist(attempt);
+        pending = attempt;
+      } else if (localStorage.getItem(cartKey) !== cartRevision) {
+        throw new Error("Stale request");
+      }
+      const result = await submit(pending);
+      if (result.kind === "unknown") {
+        checkoutNotice = result.code === "in_progress" ? "Order still processing. Retry this same order later."
+          : result.code === "idempotency_conflict" ? "Order details conflict. Ask the operator to check the request ID."
+          : "Confirmation is missing. Retry this same order to avoid a duplicate.";
+      } else if (result.kind === "rejected") {
+        persist(cart);
+        pending = null;
+        checkoutNotice = result.code === "insufficient_stock"
+          ? "Not enough stock. Reduce the quantity or choose another city."
+          : "Order rejected before payment. Your cart is saved. Review it and try again.";
+      } else {
+        persist({});
+        cart = {};
+        pending = null;
+        checkoutNotice = "";
+        showReceipt(result.receipt);
+      }
+    });
+  } catch {
+    storageFailure();
+  } finally {
+    submitting = false;
+    updateCart();
+    if (cartDrawer.inert) showToast(receipt ? "Demo order confirmed" : "Open your cart to review the order");
+    else if (receipt) receiptPanel.querySelector("button").focus();
+    else if (!checkoutButton.disabled) checkoutButton.focus();
+  }
+}
+
+checkoutButton.addEventListener("click", placeOrder);
+window.addEventListener("storage", (event) => {
+  if ((event.key === cartKey || event.key === null) && event.newValue !== cartRevision) {
+    storageFailure();
+    checkoutButton.disabled = true;
+  }
+});
+
 function openCart() {
   updateCart();
   cartDrawer.inert = false;
@@ -439,7 +579,7 @@ function openDetails(id) {
   const details = Object.entries(product.details).map(([label, value]) => `<div><small>${escapeHtml(label)}</small><strong>${escapeHtml(value)}</strong></div>`).join("");
   document.querySelector("#detailContent").innerHTML = `<button class="icon-button dialog-close detail-dialog-close" type="button" aria-label="Close"><svg class="icon"><use href="#i-close"></use></svg></button>
     <div class="detail-layout"><div class="detail-photo">${photo(product)}</div>
-    <div class="detail-copy"><h2 id="detailTitle">${escapeHtml(product.name)}</h2><div class="product-rating"><span class="star">★</span><span class="rating-value">${product.rating.toFixed(1)}</span><span>·</span><span>${countLabel(product.reviews, "review")}</span></div><p>${escapeHtml(product.description)}</p><div class="detail-specs">${details}</div><div class="product-stock${available(product) ? "" : " unavailable"}"><span class="stock-dot"></span>${escapeHtml(stockLabel(product))}</div><div class="detail-price">${money(product.price_cents)}</div><button class="button button-primary button-wide" type="button" data-detail-add="${escapeHtml(product.id)}" ${available(product) ? "" : "disabled"}>Add to cart</button></div></div>`;
+    <div class="detail-copy"><h2 id="detailTitle">${escapeHtml(product.name)}</h2><div class="product-rating"><span class="star">★</span><span class="rating-value">${product.rating.toFixed(1)}</span><span>·</span><span>${countLabel(product.reviews, "review")}</span></div><p>${escapeHtml(product.description)}</p><div class="detail-specs">${details}</div><div class="product-stock${available(product) ? "" : " unavailable"}"><span class="stock-dot"></span>${escapeHtml(stockLabel(product))}</div><div class="detail-price">${money(product.price_cents)}</div><button class="button button-primary button-wide" type="button" data-detail-add="${escapeHtml(product.id)}" ${available(product) && !frozen() ? "" : "disabled"}>Add to cart</button></div></div>`;
   detailDialog.showModal();
 }
 
@@ -461,7 +601,7 @@ function openCompare() {
   if (!compareDialog.open) compareDialog.showModal();
 }
 
-document.addEventListener("click", (event) => {
+document.addEventListener("click", async (event) => {
   if (!event.target.closest("#catalogToggle, #catalogMenu")) {
     document.querySelector("#catalogMenu").hidden = true;
     document.querySelector("#catalogToggle").setAttribute("aria-expanded", "false");
@@ -493,9 +633,13 @@ document.addEventListener("click", (event) => {
   const quantityButton = event.target.closest("[data-quantity]");
   if (quantityButton) {
     const id = quantityButton.dataset.quantity;
-    cart[id] = (cart[id] || 0) + Number(quantityButton.dataset.delta);
-    if (cart[id] <= 0) delete cart[id];
-    updateCart();
+    await editCart(() => {
+      const next = cart[id] + Number(quantityButton.dataset.delta);
+      if (next <= 0) delete cart[id];
+      else if (next < cart[id] || next <= Math.min(maxQuantity, products.find((item) => item.id === id).available_units)) {
+        cart[id] = next;
+      }
+    });
     const next = [...cartItems.querySelectorAll("[data-quantity]")].filter((button) => button.dataset.quantity === id);
     (next.find((button) => button.dataset.delta === quantityButton.dataset.delta && !button.disabled)
       ?? next[0] ?? cartDrawer.querySelector(".close-drawer")).focus();
@@ -503,8 +647,7 @@ document.addEventListener("click", (event) => {
   }
   const removeButton = event.target.closest("[data-remove]");
   if (removeButton) {
-    delete cart[removeButton.dataset.remove];
-    updateCart();
+    await editCart(() => { delete cart[removeButton.dataset.remove]; });
     (cartItems.querySelector("[data-remove]") ?? cartDrawer.querySelector(".close-drawer")).focus();
     return;
   }

@@ -41,8 +41,9 @@ can recover a lost payment reply and detect unmatched authorizations.
 [API Gateway](docs/gateway.md) exposes the four public API routes on
 IPv4 loopback. The complete service graph runs locally in Compose.
 The [Circuit Harbor storefront](docs/storefront.md) uses the same Gateway
-for city selection, catalog browsing and a local cart preview.
-Browser checkout, experiment infrastructure and the optimizer are still to come.
+for city selection, browsing and simulated checkout. An interrupted
+order keeps its original request key across reloads. Experiment
+infrastructure and the optimizer are still to come.
 
 ## Getting started
 
@@ -63,6 +64,9 @@ python -B tests/test_order.py -v
 python -B tests/test_reconciliation.py -v
 python -B tests/test_gateway.py -v
 ```
+
+Run `node --test tests/checkout.test.mjs` with Node.js 22 or later to
+check browser checkout logic without Docker or external packages.
 
 With Docker running, choose a disposable integration test.
 

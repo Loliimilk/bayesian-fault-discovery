@@ -114,10 +114,20 @@ class OrderTests(unittest.TestCase):
         for name in ("quote", "order_availability"):
             for status in (503, 504):
                 self.replies[name] = (status, {})
-                self.assertEqual(self.submit()[0], status)
+                actual, data = self.submit()
+                self.assertEqual(actual, status)
+                self.assertEqual(data["error"]["order_status"], "failed")
+                self.assertEqual(self.journal.fail.call_args.args[1].body, data)
         self.assertEqual(self.journal.fail.call_count, 4)
         self.journal.pending.assert_not_called()
         self.assertFalse(any(c[0] == "authorize" for c in self.calls))
+
+    def test_failure_to_persist_a_rejection_is_uncertain(self):
+        self.replies["quote"] = (503, {})
+        self.journal.fail.side_effect = order.unavailable("Order database")
+        status, data = self.submit()
+        self.assertEqual(status, 503)
+        self.assertNotIn("order_status", data["error"])
 
     def test_invalid_quote_never_reaches_payment(self):
         for change in ({"currency": "EUR"}, {"shipping_cents": -1}, {"total_cents": 1},
@@ -142,14 +152,18 @@ class OrderTests(unittest.TestCase):
 
     def test_payment_timeout_no_automatic_retry(self):
         self.replies["authorize"] = (504, {"error": {"code": "dependency_timeout"}})
-        self.assertEqual(self.submit()[0], 504)
+        status, data = self.submit()
+        self.assertEqual(status, 504)
+        self.assertNotIn("order_status", data["error"])
         self.assertEqual([c[0] for c in self.calls].count("authorize"), 1)
         self.journal.fail.assert_not_called()
         self.journal.confirm.assert_not_called()
 
     def test_confirmation_commit_failure_cannot_return_201(self):
         self.journal.confirm.side_effect = order.unavailable("Order database")
-        self.assertEqual(self.submit()[0], 503)
+        status, data = self.submit()
+        self.assertEqual(status, 503)
+        self.assertNotIn("order_status", data["error"])
         self.journal.fail.assert_not_called()
         self.assertEqual([c[0] for c in self.calls].count("authorize"), 1)
 

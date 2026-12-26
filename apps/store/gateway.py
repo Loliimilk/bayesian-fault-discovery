@@ -54,6 +54,7 @@ def routes(catalog, order):
         ("GET", "/"): asset("index.html", "text/html"),
         ("GET", "/styles.css"): asset("styles.css", "text/css"),
         ("GET", "/app.js"): asset("app.js", "text/javascript"),
+        ("GET", "/checkout.mjs"): asset("checkout.mjs", "text/javascript"),
         ("GET", "/api/cities"): cities,
         ("GET", "/api/stores"): by_city("/api/stores"),
         ("GET", "/api/products"): by_city("/api/products"),

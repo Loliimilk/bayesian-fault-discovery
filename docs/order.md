@@ -75,9 +75,13 @@ guard on the previous state. No transaction spans an HTTP request.
 
 Downstream calls are sequential, with no redirects or automatic retries.
 The two-second timeout applies to socket operations, not the complete
-checkout. The [planned client](design.md) has its own five-second limit.
+checkout. The [storefront](storefront.md) has its own five-second limit.
 A dependency failure normally returns 503 and a downstream timeout
-returns 504. A failure to persist a result can leave the earlier state
+returns 504. For a committed Inventory or Pricing failure with HTTP 503 or 504,
+Order includes `error.order_status` set to `failed` in its stored reply.
+A client can start a new attempt after this definitive rejection. Errors
+during Payment or while saving a result never carry this marker.
+A failure to persist a result can leave the earlier state
 visible. Even if Payment was unreachable, a pending key stays blocked
 until the outcome can be established.
 

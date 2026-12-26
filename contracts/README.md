@@ -94,8 +94,12 @@ For an application error, return the HTTP status and a JSON object with
 one `error` field. Its `code` is a stable string and its `message` is a
 short explanation. The `errors` array in [http.json](http.json) gives
 the application status/code pairs. The HTTP server also returns 404
-`route_not_found` for an unmapped GET or POST. Clients branch on the code. A client timeout
-without a response has no HTTP status or server error body.
+`route_not_found` for an unmapped GET or POST. Clients branch on the code. On checkout, a 503 `dependency_unavailable` or 504 `dependency_timeout`
+can include one optional field inside `error`, `"order_status": "failed"`.
+Only Order supplies this marker, after committing a pre-authorization
+failure. The same key replays the stored response. Without this marker
+either status leaves the outcome uncertain, including for older records.
+A client timeout without a response has no HTTP status or server error body.
 
 The [expected graph](../tests/fixtures/store-11-v1.graph.json) is a test
 fixture. Its pairs point from caller to dependency. Browse covers six
