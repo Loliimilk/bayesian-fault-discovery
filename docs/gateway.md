@@ -39,11 +39,11 @@ project and its volumes.
 ## Start a persistent local stack
 
 Use the [Docker setup](setup.md). From the repository root, initialize
-local settings and combine the base file with all six service overlays.
+local settings and start the [full stack](stack.md).
 
 ```sh
 python -B tools/local_env.py
-docker compose -f compose.yaml -f compose.inventory.yaml -f compose.pricing.yaml -f compose.catalog.yaml -f compose.payment.yaml -f compose.order.yaml -f compose.gateway.yaml up --build --wait gateway
+docker compose -f compose.stack.yaml up --build --wait --wait-timeout 240 gateway
 ```
 
 To select another local port, set `BFD_GATEWAY_PORT` in the shell
@@ -81,7 +81,7 @@ To stop this project and keep its data, run the following command
 when no other development session needs these containers.
 
 ```sh
-docker compose -f compose.yaml -f compose.inventory.yaml -f compose.pricing.yaml -f compose.catalog.yaml -f compose.payment.yaml -f compose.order.yaml -f compose.gateway.yaml stop
+docker compose -f compose.stack.yaml stop
 ```
 
 ## Boundaries and failure behavior

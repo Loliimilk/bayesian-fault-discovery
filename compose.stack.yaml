@@ -1,0 +1,11 @@
+name: bayesian-fault-discovery
+
+include:
+  - path:
+      - compose.yaml
+      - compose.inventory.yaml
+      - compose.pricing.yaml
+      - compose.catalog.yaml
+      - compose.payment.yaml
+      - compose.order.yaml
+      - compose.gateway.yaml

@@ -29,6 +29,8 @@ def service_stack(owner):
         }.get(owner, ())
         owners = dependencies if gateway else (*dependencies, owner)
         overlays = [f"compose.{name}.yaml" for name in (*dependencies, owner)]
+        if gateway:
+            overlays.append("compose.stack.yaml")
         for name in ("compose.yaml", *overlays):
             shutil.copyfile(ROOT / name, folder / name)
         shutil.copytree(ROOT / "infra/postgres", folder / "infra/postgres")

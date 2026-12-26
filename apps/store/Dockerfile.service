@@ -15,7 +15,7 @@ COPY database.py ./
 
 FROM base AS snapshot
 COPY fixtures.py ./
-COPY seed/ seed/
+COPY seed/catalog.json seed/inventory.json seed/pricing.json seed/manifest.json seed/
 RUN python -B fixtures.py --output-dir /snapshot
 
 FROM base AS migration

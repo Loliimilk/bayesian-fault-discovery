@@ -4,7 +4,11 @@
 !db_probe.py
 !fixtures.py
 !seed/
-!seed/*.json
+seed/*
+!seed/catalog.json
+!seed/inventory.json
+!seed/pricing.json
+!seed/manifest.json
 !migrate_inventory.py
 !http_service.py
 !inventory.py

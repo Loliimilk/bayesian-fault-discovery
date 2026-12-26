@@ -17,7 +17,7 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
-def check_gateway(config, project):
+def check_gateway(config, project, *, port=0):
     edge = config["networks"]["edge"]
     require(edge["name"] == project + "_edge" and not edge.get("external"), "Foreign edge network")
     for name, spec in config["services"].items():
@@ -35,13 +35,17 @@ def check_gateway(config, project):
     ports = gateway.get("ports", [])
     require(len(ports) == 1 and ports[0].get("host_ip") == "127.0.0.1"
             and ports[0]["target"] == 8080 and ports[0].get("protocol") == "tcp"
-            and str(ports[0].get("published", "0")) == "0", "Unexpected Gateway port")
+            and str(ports[0].get("published", "0")) == str(port), "Unexpected Gateway port")
 
 
 def check_config(config, project, folder, *, gateway=False):
     """Reject unexpected resources before allowing up or down --volumes."""
     require(re.fullmatch("bfdcheck[0-9a-f]{16}", project) and config["name"] == project,
             "Unexpected project name")
+    check_database_layout(config, project, folder, gateway=gateway)
+
+
+def check_database_layout(config, project, folder, *, gateway):
     require(set(config["services"]) == set(DATABASES.values()), "Unexpected services")
     require(set(config["volumes"]) == {f"{owner}-data" for owner in DATABASES}, "Unexpected volumes")
     expected_networks = {"default", "edge"} if gateway else {"default"}
@@ -77,15 +81,16 @@ def disposable_stack(folder, project, owners=(), *, gateway=False):
     private = folder / "secrets"
     provision(private)
     values = {name: (private / name).read_bytes().strip() for name in FILES}
-    compose = ["compose", "-p", project, "-f", str(folder / "compose.yaml")]
-    for owner in owners:
-        require(owner in ("inventory", "pricing", "catalog", "payment", "order"), "Unsupported service")
-        compose.extend(["-f", str(folder / f"compose.{owner}.yaml")])
+    require(set(owners) <= set(DATABASES), "Unsupported service")
     env = {k: v for k, v in os.environ.items() if not k.startswith("COMPOSE_")}
-
+    compose = ["compose", "-p", project]
     if gateway:
-        compose.extend(["-f", str(folder / "compose.gateway.yaml")])
+        compose.extend(["-f", str(folder / "compose.stack.yaml")])
         env["BFD_GATEWAY_PORT"] = "0"
+    else:
+        compose.extend(["-f", str(folder / "compose.yaml")])
+        for owner in owners:
+            compose.extend(["-f", str(folder / f"compose.{owner}.yaml")])
 
     def docker(*args, stdin=None):
         run = subprocess.run(["docker", *args], cwd=folder, env=env, input=stdin, capture_output=True)

@@ -45,6 +45,20 @@ for city selection, browsing and simulated checkout. An interrupted
 order keeps its original request key across reloads. Experiment
 infrastructure and the optimizer are still to come.
 
+## Run the store
+
+With a Linux amd64 Docker engine and a recent Compose plugin, run these
+commands from the repository root.
+
+```sh
+python -B tools/local_env.py
+docker compose -f compose.stack.yaml up --build --wait --wait-timeout 240 gateway
+python -B tools/check_stack.py
+```
+
+Open `http://127.0.0.1:8787`. The [local stack guide](docs/stack.md)
+lists connections, startup conditions, file checks and how to stop the stack.
+
 ## Getting started
 
 From the repository root, check the environment, verify the store snapshot
@@ -63,6 +77,7 @@ python -B tests/test_payment.py -v
 python -B tests/test_order.py -v
 python -B tests/test_reconciliation.py -v
 python -B tests/test_gateway.py -v
+python -B tests/test_stack.py -v
 ```
 
 Run `node --test tests/checkout.test.mjs` with Node.js 22 or later to
