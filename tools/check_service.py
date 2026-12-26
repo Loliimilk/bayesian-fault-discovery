@@ -37,6 +37,8 @@ def service_stack(owner):
         modules = [path for app in owners for path in (f"migrate_{app}.py", f"{app}.py")]
         if gateway:
             modules.append("gateway.py")
+            (store / "storefront").mkdir()
+            modules.extend(["storefront/index.html", "storefront/styles.css", "storefront/app.js"])
         for name in ("Dockerfile.service", ".dockerignore", "requirements.lock", "database.py",
                      "fixtures.py", "migration.py", "service_db.py", "http_service.py",
                      "cart.py", "downstream.py", "journal_audit.py", "recovery.py", *modules):

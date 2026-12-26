@@ -2,7 +2,8 @@
 
 Gateway is the only service with a host port in the local Compose stack.
 It listens on `127.0.0.1:8787` by default. It exposes four JSON routes.
-The storefront is a later step, so a request to `/` returns 404.
+The [storefront](storefront.md) uses three additional GET routes.
+Gateway reads the bundled files at startup and serves them locally.
 
 ## Reproduce the checks
 
@@ -14,7 +15,8 @@ python -B tools/check_gateway.py
 ```
 
 The first command uses loopback servers to check the route allowlist,
-key propagation, exact JSON bytes, size boundaries and error handling.
+static response types, key propagation, exact JSON bytes, size boundaries
+and error handling.
 It counts downstream attempts even when an order times out.
 
 The [Docker check](../tools/check_gateway.py) starts all six services
@@ -23,10 +25,13 @@ a free loopback port for this check. The client runs on the host. It
 places an order before browsing, replays it, changes the request under
 the same key and checks the Seattle listing. It also checks that the
 application port cannot read management routes or internal files.
+It compares the three served files with the checkout on disk. See the
+[interactive checks](storefront.md) for the browser behavior.
 
-The test stops Pricing inside its own project. Both public paths must
-report 503 for new requests, while a previously confirmed order remains
-replayable. After Pricing restarts, the listing must recover. The
+The test stops Pricing inside its own project. The product listing and
+a new checkout must return 503. Cities and stores must stay available,
+and a previously confirmed order must remain replayable. After Pricing
+restarts, all three browse responses must match their original values. The
 [owner audit](reconciliation.md) must find one confirmed order, one
 failed order and one authorization. Cleanup removes only the disposable
 project and its volumes.
@@ -48,6 +53,9 @@ With the default port, open the following paths under
 
 | Request | Upstream | Expected success |
 |---|---|---|
+| `GET /` | Local | 200 with the Circuit Harbor page |
+| `GET /styles.css` | Local | 200 with the stylesheet |
+| `GET /app.js` | Local | 200 with the browser script |
 | `GET /api/cities` | Catalog | 200 with eight cities |
 | `GET /api/stores?city_id=seattle` | Catalog | 200 with two stores |
 | `GET /api/products?city_id=seattle` | Catalog | 200 with 80 products |
@@ -93,8 +101,8 @@ to 16 KiB. Only the key and JSON content type are passed as application
 headers. Gateway preserves the body bytes and does not forward cookies,
 client host names or arbitrary headers.
 
-Each accepted request makes one downstream call. The upstream socket
-timeout is four seconds, below the planned five-second client timeout.
+Each accepted API request makes one downstream call. The upstream socket
+timeout is four seconds, below the five-second browse timeout in the storefront.
 These limits apply to blocking operations and do not guarantee a
 wall-clock deadline across DNS, connection setup and the full response.
 Gateway relays successful and 4xx/5xx JSON responses up to 1 MiB with

@@ -65,6 +65,27 @@ class GatewayTests(unittest.TestCase):
         finally:
             client.close()
 
+    def test_storefront_is_local_and_serves_only_the_bundle(self):
+        for path, filename, mime in (("/", "index.html", "text/html"),
+                                     ("/styles.css", "styles.css", "text/css"),
+                                     ("/app.js", "app.js", "text/javascript")):
+            with self.subTest(path=path):
+                client = HTTPConnection(*self.address, timeout=3)
+                try:
+                    client.request("GET", path)
+                    with client.getresponse() as response:
+                        self.assertEqual(response.status, 200)
+                        self.assertEqual(response.getheader("Content-Type"), mime + "; charset=utf-8")
+                        self.assertEqual(response.getheader("X-Content-Type-Options"), "nosniff")
+                        self.assertIn("default-src 'self'", response.getheader("Content-Security-Policy"))
+                        self.assertEqual(response.getheader("Cache-Control"), "no-store")
+                        self.assertEqual(response.read(), (ROOT / "apps/store/storefront" / filename).read_bytes())
+                finally:
+                    client.close()
+                self.assertEqual(self.request(path + "?file=secret")[0], 400)
+                self.assertEqual(self.request(path, b"{}")[0], 404)
+        self.assertFalse(self.calls)
+
     def test_reads_use_catalog_and_pass_the_selected_city(self):
         for name in ("cities", "stores", "browse"):
             example = ROUTES[name]
@@ -96,7 +117,8 @@ class GatewayTests(unittest.TestCase):
             self.assertEqual(len(self.calls), 1)
 
     def test_private_paths_and_wrong_methods_stay_local(self):
-        for path in ("/", ORDER, "/healthz", "/metrics", "/readyz", "/.env", "/gateway.py",
+        for path in ("/index.html", "/storefront/app.js", "/../gateway.py", "/%2e%2e/.env",
+                     "/seed/catalog.json", ORDER, "/healthz", "/metrics", "/readyz", "/.env", "/gateway.py",
                      "/run/secrets/order_app", "/internal/availability", "/internal/authorizations",
                      "/internal/quotes", "/api/products/extra", "/api/cities/"):
             self.assertEqual(self.request(path)[0], 404, path)

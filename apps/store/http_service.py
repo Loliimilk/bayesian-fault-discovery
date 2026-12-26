@@ -1,4 +1,5 @@
 """Small JSON transport for the local store services."""
+from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import re
@@ -40,6 +41,12 @@ def unique_fields(pairs):
 
 
 MAX_BODY = 16 * 1024
+
+
+@dataclass(frozen=True)
+class StaticAsset:
+    payload: bytes
+    mime: str
 
 
 class JsonPayload(bytes):
@@ -129,7 +136,9 @@ def handler_for(routes):
                 print("Handler failure:", type(exc).__name__, file=sys.stderr)
                 status = 500
                 result = {"error": {"code": "internal_error", "message": "The request could not be completed."}}
-            if isinstance(result, JsonPayload):
+            if isinstance(result, StaticAsset):
+                payload, mime = result.payload, result.mime + "; charset=utf-8"
+            elif isinstance(result, JsonPayload):
                 payload, mime = result, "application/json; charset=utf-8"
             elif isinstance(result, bytes):
                 payload, mime = result, "text/plain; version=0.0.4; charset=utf-8"
@@ -141,6 +150,12 @@ def handler_for(routes):
                 self.send_header("Content-Type", mime)
                 self.send_header("Content-Length", str(len(payload)))
                 self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                if isinstance(result, StaticAsset):
+                    self.send_header("Content-Security-Policy", (
+                        "default-src 'self'; img-src 'self' https://images.unsplash.com; "
+                        "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+                    ))
                 self.end_headers()
                 self.wfile.write(payload)
             except (BrokenPipeError, ConnectionResetError, TimeoutError):

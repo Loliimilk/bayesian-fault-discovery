@@ -10,7 +10,7 @@ def main():
     assert not list(Path("/run/secrets").glob("*"))
     for name in ("database", "service_db", "psycopg", "order", "catalog"):
         assert find_spec(name) is None
-    for path, status in (("/healthz", 200), ("/readyz", 200), ("/metrics", 200), ("/api/cities", 404)):
+    for path, status in (("/healthz", 200), ("/readyz", 200), ("/metrics", 200), ("/api/cities", 404), ("/", 404), ("/app.js", 404)):
         client = HTTPConnection("127.0.0.1", 9090, timeout=4)
         try:
             client.request("GET", path)

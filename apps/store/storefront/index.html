@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#d94e34" />
+    <meta
+      name="description"
+      content="Browse electronics at Circuit Harbor. Compare prices, save your favorites, and check local availability."
+    />
+    <title>Circuit Harbor | Electronics &amp; Appliances</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <noscript>Enable JavaScript to browse products and check availability.</noscript>
+    <svg class="icon-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.2"/></symbol>
+      <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 10v10h16V10M3 7l2-4h14l2 4v2a2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0V7Z"/><path d="M9 20v-6h6v6"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 8.8c0 5.1-8.8 11-8.8 11s-8.8-5.9-8.8-11A4.8 4.8 0 0 1 12 6.1a4.8 4.8 0 0 1 8.8 2.7Z"/></symbol>
+      <symbol id="i-scale" viewBox="0 0 24 24"><rect x="3.5" y="4" width="7" height="16" rx="1.5"/><rect x="13.5" y="4" width="7" height="16" rx="1.5"/><path d="M5.5 8h3M15.5 8h3M5.5 12h3M15.5 12h3M5.5 16h3M15.5 16h3"/></symbol>
+      <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0M9 12v1M15 12v1"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10 5h4M11 18.5h2"/></symbol>
+      <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="1.5"/><path d="M2.5 20h19l-1.4-3H3.9L2.5 20Z"/></symbol>
+      <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="13" rx="1.5"/><path d="m8 2 4 3 4-3M9 21h6M12 18v3"/></symbol>
+      <symbol id="i-audio" viewBox="0 0 24 24"><path d="M4 13v-2a8 8 0 0 1 16 0v2M4 13v4a2 2 0 0 0 2 2h2v-7H6a2 2 0 0 0-2 1ZM20 13v4a2 2 0 0 1-2 2h-2v-7h2a2 2 0 0 1 2 1Z"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V10Z"/><path d="M9 21v-7h6v7"/></symbol>
+      <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/></symbol>
+      <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 6h11v11H3zM14 10h4l3 3v4h-7z"/><circle cx="7.5" cy="18" r="1.5"/><circle cx="18" cy="18" r="1.5"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    </svg>
+
+    <header class="site-header">
+      <div class="utility-bar">
+        <div class="container utility-inner">
+          <button disabled class="utility-link" id="cityButton" type="button"><svg class="icon"><use href="#i-pin"/></svg><span>Choose city</span><span class="chevron">⌄</span></button>
+          <div class="utility-links"><a href="#stores">Stores</a><a href="#delivery">Shipping &amp; pickup</a><a href="#help">Help</a></div>
+          <a class="phone-link" href="tel:+12065550144">(206) 555-0144 <span>9 AM–9 PM PT daily</span></a>
+        </div>
+      </div>
+
+      <div class="container header-main">
+        <a class="brand" href="#top" aria-label="Circuit Harbor home">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="brand-copy"><strong>Circuit Harbor</strong><small>Electronics &amp; appliances</small></span>
+        </a>
+        <button disabled class="catalog-button" id="catalogToggle" type="button" aria-expanded="false" aria-controls="catalogMenu" aria-label="Shop by category">
+          <svg class="icon"><use href="#i-menu"/></svg><span>Shop</span>
+        </button>
+        <form class="search-box" id="searchForm" role="search">
+          <input disabled id="searchInput" maxlength="120" type="search" autocomplete="off" placeholder="Search products and features" aria-label="Search the catalog" />
+          <button disabled type="submit" aria-label="Search"><svg class="icon"><use href="#i-search"/></svg></button>
+        </form>
+        <div class="header-actions">
+          <button disabled class="header-action" id="compareOpen" type="button" aria-label="Compare">
+            <span class="action-icon"><svg class="icon"><use href="#i-scale"/></svg><b class="counter" id="compareCount"></b></span><span>Compare</span>
+          </button>
+          <button disabled class="header-action" id="favoritesOpen" type="button" aria-label="Favorites">
+            <span class="action-icon"><svg class="icon"><use href="#i-heart"/></svg><b class="counter" id="favoriteCount"></b></span><span>Favorites</span>
+          </button>
+          <button class="header-action" id="cartOpen" type="button" aria-label="Cart" disabled>
+            <span class="action-icon"><svg class="icon"><use href="#i-bag"/></svg><b class="counter" id="cartCount"></b></span><span>Cart</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="catalog-menu" id="catalogMenu" hidden>
+        <div class="container catalog-menu-inner">
+          <div><h3>Departments</h3><p>Browse by category</p></div>
+          <div class="catalog-menu-links">
+            <button disabled type="button" data-category="Phones">Phones <span>›</span></button>
+            <button disabled type="button" data-category="Laptops">Laptops <span>›</span></button>
+            <button disabled type="button" data-category="TVs">TVs <span>›</span></button>
+            <button disabled type="button" data-category="Headphones">Headphones <span>›</span></button>
+            <button disabled type="button" data-category="Appliances">Appliances <span>›</span></button>
+            <button disabled type="button" data-category="Wearables">Wearables <span>›</span></button>
+            <button disabled type="button" data-category="All">All products <span>›</span></button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <dialog class="choice-dialog city-dialog" id="cityDialog" aria-labelledby="cityDialogTitle">
+      <div class="dialog-head">
+        <div><h2 id="cityDialogTitle">Choose your city</h2></div>
+        <button class="icon-button dialog-close" type="button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="choice-list" id="cityList"></div>
+    </dialog>
+
+    <dialog class="choice-dialog stores-dialog" id="storesDialog" aria-labelledby="storesDialogTitle">
+      <div class="dialog-head">
+        <div><h2 id="storesDialogTitle">Local stores</h2></div>
+        <button class="icon-button dialog-close" type="button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="choice-list" id="storeList"></div>
+    </dialog>
+
+    <main id="top" class="container main-content">
+      <div class="breadcrumbs"><a href="#top">Home</a><span>/</span><span>Electronics</span></div>
+
+      <section hidden class="promo-hero" aria-label="Deal of the week">
+        <div class="promo-copy">
+          <h1>Save <span id="dealSavings"></span> on<br />the Summit X</h1>
+          <p>256 GB of storage in a graphite finish.</p>
+          <button disabled class="button button-primary" type="button" data-details="summit-x">View phone <svg class="icon"><use href="#i-arrow"/></svg></button>
+          <span class="promo-note">Free shipping on this phone.</span>
+        </div>
+        <div class="promo-art">
+          <div class="promo-discount"><span></span><small>OFF</small></div>
+          <div class="handsets" aria-hidden="true"><div class="case"></div><div class="screen"></div></div>
+          <div class="promo-price"><span></span><strong></strong></div>
+        </div>
+      </section>
+
+      <section class="category-section" id="categories" aria-labelledby="categoriesTitle">
+        <div class="section-heading compact-heading">
+          <div><h2 id="categoriesTitle">Shop by category</h2><p>Browse all six departments</p></div>
+          <button disabled class="section-link" type="button" data-category="All">View all products <svg class="icon"><use href="#i-arrow"/></svg></button>
+        </div>
+        <div class="category-grid">
+          <button disabled class="category-tile" type="button" data-category="Phones"><span class="category-icon"><svg class="icon"><use href="#i-phone"/></svg></span><span><strong>Phones</strong><small>Smartphones</small></span></button>
+          <button disabled class="category-tile" type="button" data-category="Laptops"><span class="category-icon"><svg class="icon"><use href="#i-laptop"/></svg></span><span><strong>Laptops</strong><small>Work &amp; play</small></span></button>
+          <button disabled class="category-tile" type="button" data-category="TVs"><span class="category-icon"><svg class="icon"><use href="#i-tv"/></svg></span><span><strong>TVs</strong><small>Home theater</small></span></button>
+          <button disabled class="category-tile" type="button" data-category="Headphones"><span class="category-icon"><svg class="icon"><use href="#i-audio"/></svg></span><span><strong>Headphones</strong><small>Personal audio</small></span></button>
+          <button disabled class="category-tile" type="button" data-category="Appliances"><span class="category-icon"><svg class="icon"><use href="#i-home"/></svg></span><span><strong>Appliances</strong><small>For your home</small></span></button>
+          <button disabled class="category-tile" type="button" data-category="Wearables"><span class="category-icon"><svg class="icon"><use href="#i-chip"/></svg></span><span><strong>Wearables</strong><small>Smartwatches</small></span></button>
+        </div>
+      </section>
+
+      <section class="products-section" id="products" aria-labelledby="productsTitle">
+        <div class="section-heading">
+          <div><h2 id="productsTitle" tabindex="-1">Featured products</h2><p id="resultsSummary" role="status">Loading products…</p></div>
+          <label class="sort-control">Sort by
+            <select disabled id="sortSelect" aria-label="Sort products">
+              <option value="popular">Featured</option>
+              <option value="price-up">Price, low to high</option>
+              <option value="price-down">Price, high to low</option>
+              <option value="rating">Top rated</option>
+            </select>
+          </label>
+        </div>
+        <button class="button button-outline" id="retryCatalog" type="button" aria-controls="productGrid" hidden>Retry loading products</button>
+        <div class="filter-row" aria-label="Filter by category">
+          <button disabled class="filter-chip is-active" type="button" data-category="All">All products</button>
+          <button disabled class="filter-chip" type="button" data-category="Phones">Phones</button>
+          <button disabled class="filter-chip" type="button" data-category="Laptops">Laptops</button>
+          <button disabled class="filter-chip" type="button" data-category="TVs">TVs</button>
+          <button disabled class="filter-chip" type="button" data-category="Headphones">Headphones</button>
+          <button disabled class="filter-chip" type="button" data-category="Appliances">Appliances</button>
+          <button disabled class="filter-chip" type="button" data-category="Wearables">Wearables</button>
+          <span class="product-count" id="productCount"></span>
+        </div>
+        <div class="product-grid" id="productGrid"></div>
+        <div class="catalog-more" id="catalogMore" hidden>
+          <span id="catalogProgress"></span>
+          <button disabled class="button button-outline" id="showMoreProducts" type="button" aria-controls="productGrid">Show more</button>
+        </div>
+        <div class="empty-state" id="emptyState" hidden>
+          <strong>No products found</strong>
+          <p>Try a different search or category.</p>
+          <button disabled class="button button-outline" id="resetFilters" type="button">Clear filters</button>
+        </div>
+      </section>
+
+      <section class="service-row" id="delivery" aria-label="Shopping services">
+        <article><span class="service-icon"><svg class="icon"><use href="#i-truck"/></svg></span><div><strong>Free shipping</strong><p>On orders of $50 or more</p></div></article>
+        <article><span class="service-icon"><svg class="icon"><use href="#i-store"/></svg></span><div><strong>Store pickup</strong><p>Check your local store for availability</p></div></article>
+        <article><span class="service-icon"><svg class="icon"><use href="#i-shield"/></svg></span><div><strong>Warranty support</strong><p>Get help with repairs and replacements</p></div></article>
+        <article><span class="service-icon"><svg class="icon"><use href="#i-refresh"/></svg></span><div><strong>30-day returns</strong><p>Bring your receipt to any store</p></div></article>
+      </section>
+
+      <section class="store-info" id="stores">
+        <div><h2 id="storeCityLabel">Your local store</h2><p>Choose your city to see nearby stores and product availability.</p></div>
+        <div class="store-address"><svg class="icon"><use href="#i-pin"/></svg><span><strong id="storeName"></strong><small id="storeAddress"></small></span><button disabled class="text-button" id="storesButton" type="button">All stores →</button></div>
+      </section>
+    </main>
+
+    <footer class="site-footer" id="help">
+      <div class="container footer-main">
+        <div class="footer-brand"><a class="brand brand-inverse" href="#top"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-copy"><strong>Circuit Harbor</strong><small>Electronics &amp; appliances</small></span></a><p>Tech for home, work, and play.</p></div>
+        <div class="footer-column"><h3>Customer service</h3><a href="#delivery">Shipping &amp; pickup</a><a href="#delivery">Returns &amp; warranties</a><a href="#stores">Stores</a></div>
+        <div class="footer-column"><h3>Help</h3><a href="tel:+12065550144">(206) 555-0144</a><a href="#delivery">Shipping &amp; pickup</a><span>Daily, 9 AM–9 PM PT</span></div>
+        <div class="footer-demo"><h3>Demo store</h3><p>Products, prices, and locations are fictional. Your cart stays in this browser.</p><a class="footer-top" href="#top">Back to top <span aria-hidden="true">↑</span></a></div>
+      </div>
+      <div class="container footer-bottom"><span>© 2026 Circuit Harbor</span><span>Photos from Unsplash</span></div>
+    </footer>
+
+    <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+    <aside inert role="dialog" aria-modal="true" class="cart-drawer" id="cartDrawer" aria-labelledby="cartTitle" aria-hidden="true">
+      <div class="drawer-head"><div><h2 id="cartTitle">Cart <span id="drawerCount">(0)</span></h2></div><button class="icon-button close-drawer" type="button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+      <div class="cart-items" id="cartItems"></div>
+      <div class="cart-empty" id="cartEmpty"><span class="empty-bag"><svg class="icon"><use href="#i-bag"/></svg></span><strong>Your cart is empty</strong><p>Add items to see them here.</p><button class="button button-primary close-drawer" type="button">Keep shopping</button></div>
+      <div class="cart-footer" id="cartFooter" hidden>
+        <div class="subtotal-row"><span>Subtotal</span><span id="cartSubtotal">$0.00</span></div>
+        <div class="subtotal-row"><span>Standard shipping</span><span id="cartShipping">$0.00</span></div>
+        <div class="subtotal-row"><span>Total before tax</span><strong id="cartTotal">$0.00</strong></div>
+        <p id="shippingNote"></p>
+        <button class="button button-primary button-wide close-drawer" type="button">Keep shopping</button>
+        <small>Cart preview only. No order has been placed.</small>
+      </div>
+    </aside>
+
+    <dialog class="detail-dialog" id="detailDialog" aria-labelledby="detailTitle"><div id="detailContent"></div></dialog>
+    <dialog class="compare-dialog" id="compareDialog" aria-labelledby="compareTitle"><div class="dialog-head"><div><h2 id="compareTitle">Compare products</h2></div><button class="icon-button dialog-close" type="button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div><div id="compareContent"></div></dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

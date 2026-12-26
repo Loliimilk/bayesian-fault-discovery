@@ -41,7 +41,17 @@ def check(run):
 
     probe = (ROOT / "tests/gateway_probe.py").read_bytes()
     print(run("exec", "-T", "gateway", "python", "-B", "-", stdin=probe).decode().strip(), flush=True)
-    for path in ("/", "/healthz", "/readyz", "/metrics", "/internal/prices",
+    for path, filename in (("/", "index.html"), ("/styles.css", "styles.css"), ("/app.js", "app.js")):
+        client = HTTPConnection(host, int(port), timeout=5)
+        try:
+            client.request("GET", path)
+            with client.getresponse() as response:
+                expected = (ROOT / "apps/store/storefront" / filename).read_bytes()
+                require(response.status == 200 and response.read() == expected, f"Unexpected asset: {path}")
+        finally:
+            client.close()
+    print("Storefront: HTML, CSS and JavaScript match the working tree.", flush=True)
+    for path in ("/index.html", "/healthz", "/readyz", "/metrics", "/internal/prices",
                  "/internal/authorizations", "/gateway.py", "/.env", "/run/secrets/order_app"):
         request(path, 404, code="route_not_found")
     request("/internal/authorizations", 404, {}, KEY, "route_not_found")
@@ -53,7 +63,9 @@ def check(run):
     require(request(CHECKOUT, 201, BODY, KEY) == receipt, "Replay changed the order")
     request(CHECKOUT, 409, {**BODY, "city_id": "denver"}, KEY, "idempotency_conflict")
     request(CHECKOUT, 400, {**BODY, "total_cents": 1}, "forged", "invalid_request")
-    require(len(request(CITIES, 200)) == 8 and len(request(STORES, 200)) == 2, "Location mismatch")
+    cities = request(CITIES, 200)
+    stores = request(STORES, 200)
+    require(len(cities) == 8 and len(stores) == 2, "Location mismatch")
     rows = request(BROWSE, 200)
     require(len(rows) == 80 and rows[0]["id"] == "summit-x" and rows[0]["price_cents"] == 69999,
             "Catalog mismatch")
@@ -61,11 +73,16 @@ def check(run):
     print("Public API: one checkout, identical replay, 8 cities, 2 Seattle stores, 80 products.", flush=True)
 
     run("stop", "pricing")
+    require(request(CITIES, 200) == cities and request(STORES, 200) == stores,
+            "Pricing outage affected location data")
     request(BROWSE, 503, code="dependency_unavailable")
     failed = request(CHECKOUT, 503, BODY, "offline", "dependency_unavailable")
     require(request(CHECKOUT, 201, BODY, KEY) == receipt, "Stored receipt unavailable")
     run("up", "--no-deps", "--wait", "--wait-timeout", "90", "pricing")
+    require(request(CITIES, 200) == cities and request(STORES, 200) == stores,
+            "Location data changed after the Pricing restart")
     require(request(BROWSE, 200) == rows, "Listing did not recover")
+    print("Pricing restart: cities, stores and listing match the original responses.", flush=True)
     require(request(CHECKOUT, 503, BODY, "offline") == failed, "Failed attempt was resubmitted")
     report = reconcile(run)
     require(report["settled"] and report["order"]["counts"]["confirmed"] == 1

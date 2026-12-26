@@ -3,6 +3,7 @@ WORKDIR /srv/store
 
 FROM runtime AS gateway
 COPY http_service.py downstream.py gateway.py ./
+COPY storefront/index.html storefront/styles.css storefront/app.js ./storefront/
 USER 10001:10001
 EXPOSE 8080 9090
 CMD ["python", "-B", "gateway.py"]

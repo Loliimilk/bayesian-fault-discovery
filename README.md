@@ -40,7 +40,9 @@ and Payment without a prior browse request. [Reconciliation](docs/reconciliation
 can recover a lost payment reply and detect unmatched authorizations.
 [API Gateway](docs/gateway.md) exposes the four public API routes on
 IPv4 loopback. The complete service graph runs locally in Compose.
-The storefront, experiment infrastructure and optimizer are still to come.
+The [Circuit Harbor storefront](docs/storefront.md) uses the same Gateway
+for city selection, catalog browsing and a local cart preview.
+Browser checkout, experiment infrastructure and the optimizer are still to come.
 
 ## Getting started
 
@@ -73,7 +75,7 @@ With Docker running, choose a disposable integration test.
 | `python -B tools/check_payment.py` | Concurrent authorizations, replay, conflicts and persistence across restarts |
 | `python -B tools/check_order.py` | Checkout, duplicate requests, lost payment replies and dependency recovery |
 | `python -B tools/check_reconciliation.py` | Lost replies, late commits, idempotent recovery and unmatched authorizations |
-| `python -B tools/check_gateway.py` | Public API, private routes, checkout replay and recovery after a Pricing outage |
+| `python -B tools/check_gateway.py` | Storefront files, public API, private routes, checkout replay and recovery after a Pricing outage |
 
 See the [development guide](docs/setup.md) for the optional container
 check and local test commands. Before contributing, review the

@@ -1,12 +1,25 @@
-"""Expose only the four public store operations on the application listener."""
+"""Serve the storefront and forward the four public store operations."""
 import os
+from pathlib import Path
 
 from downstream import exchange, unavailable
-from http_service import KeyedRoute, identifier, invalid, serve
+from http_service import KeyedRoute, StaticAsset, identifier, invalid, serve
 
 
 SOCKET_TIMEOUT = 4
 MAX_REPLY = 1024 * 1024
+
+
+def asset(filename, mime):
+    # Load fixed filenames at startup. Request paths never reach the filesystem.
+    content = StaticAsset((Path(__file__).parent / "storefront" / filename).read_bytes(), mime)
+
+    def read(query, body):
+        if query:
+            raise invalid()
+        return 200, content
+
+    return read
 
 
 def forward(service, address, path, body=None, key=None):
@@ -38,6 +51,9 @@ def routes(catalog, order):
         return forward("Order", order, "/api/orders", body, key)
 
     return {
+        ("GET", "/"): asset("index.html", "text/html"),
+        ("GET", "/styles.css"): asset("styles.css", "text/css"),
+        ("GET", "/app.js"): asset("app.js", "text/javascript"),
         ("GET", "/api/cities"): cities,
         ("GET", "/api/stores"): by_city("/api/stores"),
         ("GET", "/api/products"): by_city("/api/products"),

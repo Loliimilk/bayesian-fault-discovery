@@ -23,3 +23,8 @@
 !journal_audit.py
 !recovery.py
 !gateway.py
+!storefront/
+storefront/*
+!storefront/index.html
+!storefront/styles.css
+!storefront/app.js
