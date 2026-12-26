@@ -42,15 +42,20 @@ def unique_fields(pairs):
 MAX_BODY = 16 * 1024
 
 
-def parse_body(headers, stream):
+class JsonPayload(bytes):
+    """Validated JSON to relay without changing its encoding or formatting."""
+
+
+def parse_body(headers, stream, *, keep_json=False):
     lengths = headers.get_all("Content-Length", [])
-    if len(lengths) != 1:
+    if len(lengths) != 1 or not re.fullmatch(r"[0-9]+", lengths[0]):
         raise invalid()
     try:
         size = int(lengths[0])
         if size <= 0:
             raise invalid()
-        if size > MAX_BODY or headers.get_content_type() != "application/json":
+        if (size > MAX_BODY or len(headers.get_all("Content-Type", [])) != 1
+                or headers.get_content_type() != "application/json" or "Content-Encoding" in headers):
             # Closing with unread bytes can reset the connection before the
             # client receives 400. Drain small rejected bodies without
             # parsing them or allowing unbounded reads.
@@ -60,7 +65,8 @@ def parse_body(headers, stream):
         raw = stream.read(size)
         if len(raw) != size:
             raise invalid()
-        return json.loads(raw.decode("utf-8"), object_pairs_hook=unique_fields)
+        value = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_fields)
+        return JsonPayload(raw) if keep_json else value
     except (ValueError, RecursionError, TimeoutError):
         raise invalid() from None
 
@@ -74,8 +80,9 @@ def request_key(value):
 class KeyedRoute:
     """Pass one validated, case-sensitive request key only to routes that need it."""
 
-    def __init__(self, handle):
+    def __init__(self, handle, *, keep_json=False):
         self.handle = handle
+        self.keep_json = keep_json
 
     def dispatch(self, query, body, headers):
         keys = headers.get_all("Idempotency-Key", [])
@@ -103,10 +110,13 @@ def handler_for(routes):
             route = routes.get((self.command, url.path))
             if route is None:
                 raise ApiError(404, "route_not_found", "Route not found.")
-            body = parse_body(self.headers, self.rfile) if self.command == "POST" else None
+            body = None
+            if self.command == "POST":
+                keep_json = isinstance(route, KeyedRoute) and route.keep_json
+                body = parse_body(self.headers, self.rfile, keep_json=keep_json)
+            elif self.headers.get_all("Content-Length", []) not in ([], ["0"]):
+                raise invalid()
             if isinstance(route, KeyedRoute):
-                if self.command == "GET" and self.headers.get_all("Content-Length", []) not in ([], ["0"]):
-                    raise invalid()
                 return route.dispatch(query, body, self.headers)
             return route(query, body)
 
@@ -119,7 +129,9 @@ def handler_for(routes):
                 print("Handler failure:", type(exc).__name__, file=sys.stderr)
                 status = 500
                 result = {"error": {"code": "internal_error", "message": "The request could not be completed."}}
-            if isinstance(result, bytes):
+            if isinstance(result, JsonPayload):
+                payload, mime = result, "application/json; charset=utf-8"
+            elif isinstance(result, bytes):
                 payload, mime = result, "text/plain; version=0.0.4; charset=utf-8"
             else:
                 payload = json.dumps(result, separators=(",", ":")).encode("utf-8")

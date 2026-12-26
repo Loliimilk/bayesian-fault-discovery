@@ -23,7 +23,7 @@ profile. Paths have no version prefix.
 
 | Interface | Port | Behavior |
 |---|---:|---|
-| Application | 8080 | Only Gateway accepts client routes. The planned local binding is `127.0.0.1:8787` to `gateway:8080`. |
+| Application | 8080 | Only [Gateway](../docs/gateway.md) publishes a client port. Compose binds `127.0.0.1:8787` to `gateway:8080` by default. |
 | Management | 9090 | Internal `GET /healthz`, `GET /readyz` and `GET /metrics` on each HTTP service. Never proxy these paths through Gateway. |
 | PostgreSQL | 5432 | Each database uses its target name as its host. Only its listed owner has application access. |
 

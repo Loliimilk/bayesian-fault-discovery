@@ -2,27 +2,39 @@
 from http.client import HTTPConnection, HTTPException
 import json
 
-from http_service import ApiError, unique_fields
+from http_service import ApiError, JsonPayload, unique_fields
 
 
 def unavailable(service):
     return ApiError(503, "dependency_unavailable", f"{service} is unavailable.")
 
 
-def exchange(service, address, path, body=None, key=None):
-    connection = HTTPConnection(*address, timeout=2)
+def exchange(service, address, path, body=None, key=None, *, timeout=2, relay_limit=None):
+    connection = HTTPConnection(*address, timeout=timeout)
     try:
         headers = {} if key is None else {"Idempotency-Key": key}
         if body is None:
             connection.request("GET", path, headers=headers)
         else:
             headers["Content-Type"] = "application/json"
-            connection.request("POST", path, json.dumps(body), headers)
+            payload = body if isinstance(body, JsonPayload) else json.dumps(body)
+            connection.request("POST", path, payload, headers)
         with connection.getresponse() as response:
             status = response.status
             if response.headers.get_content_type() != "application/json":
                 raise ValueError
-            data = json.loads(response.read().decode("utf-8"), object_pairs_hook=unique_fields)
+            if relay_limit is None:
+                raw = response.read()
+            else:
+                size = response.length
+                if size is not None and size > relay_limit:
+                    raise ValueError
+                raw = response.read(relay_limit + 1)
+                if len(raw) > relay_limit or (size is not None and len(raw) != size):
+                    raise ValueError
+            data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_fields)
+            if relay_limit is not None:
+                data = JsonPayload(raw)
     except TimeoutError:
         raise ApiError(504, "dependency_timeout", f"{service} timed out.") from None
     except (OSError, HTTPException, ApiError, ValueError, RecursionError):

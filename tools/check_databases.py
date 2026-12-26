@@ -17,13 +17,35 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
-def check_config(config, project, folder):
+def check_gateway(config, project):
+    edge = config["networks"]["edge"]
+    require(edge["name"] == project + "_edge" and not edge.get("external"), "Foreign edge network")
+    for name, spec in config["services"].items():
+        expected = {"edge"} if name == "gateway" else {"default"}
+        if name in ("catalog", "order"):
+            expected.add("edge")
+        require(set(spec["networks"]) == expected, "Unexpected network membership")
+    gateway = config["services"]["gateway"]
+    require(gateway["environment"] == {"CATALOG_HOST": "catalog", "ORDER_HOST": "order"},
+            "Unexpected Gateway environment")
+    require(not any(gateway.get(k) for k in ("secrets", "volumes", "configs", "container_name",
+                                            "network_mode", "image", "privileged")),
+            "Unexpected Gateway binding")
+    require(gateway["build"]["target"] == "gateway" and gateway["read_only"], "Unexpected Gateway build")
+    ports = gateway.get("ports", [])
+    require(len(ports) == 1 and ports[0].get("host_ip") == "127.0.0.1"
+            and ports[0]["target"] == 8080 and ports[0].get("protocol") == "tcp"
+            and str(ports[0].get("published", "0")) == "0", "Unexpected Gateway port")
+
+
+def check_config(config, project, folder, *, gateway=False):
     """Reject unexpected resources before allowing up or down --volumes."""
     require(re.fullmatch("bfdcheck[0-9a-f]{16}", project) and config["name"] == project,
             "Unexpected project name")
     require(set(config["services"]) == set(DATABASES.values()), "Unexpected services")
     require(set(config["volumes"]) == {f"{owner}-data" for owner in DATABASES}, "Unexpected volumes")
-    require(set(config["networks"]) == {"default"}, "Unexpected network")
+    expected_networks = {"default", "edge"} if gateway else {"default"}
+    require(set(config["networks"]) == expected_networks, "Unexpected network")
     network = config["networks"]["default"]
     require(network["name"] == project + "_default" and not network.get("external"), "Foreign network")
     for owner, host in DATABASES.items():
@@ -51,7 +73,7 @@ def check_config(config, project, folder):
 
 
 @contextmanager
-def disposable_stack(folder, project, owners=()):
+def disposable_stack(folder, project, owners=(), *, gateway=False):
     private = folder / "secrets"
     provision(private)
     values = {name: (private / name).read_bytes().strip() for name in FILES}
@@ -60,6 +82,10 @@ def disposable_stack(folder, project, owners=()):
         require(owner in ("inventory", "pricing", "catalog", "payment", "order"), "Unsupported service")
         compose.extend(["-f", str(folder / f"compose.{owner}.yaml")])
     env = {k: v for k, v in os.environ.items() if not k.startswith("COMPOSE_")}
+
+    if gateway:
+        compose.extend(["-f", str(folder / "compose.gateway.yaml")])
+        env["BFD_GATEWAY_PORT"] = "0"
 
     def docker(*args, stdin=None):
         run = subprocess.run(["docker", *args], cwd=folder, env=env, input=stdin, capture_output=True)
@@ -71,11 +97,14 @@ def disposable_stack(folder, project, owners=()):
 
     config = json.loads(docker(*compose, "config", "--format", "json"))
     databases = {k: v for k, v in config["services"].items() if k in DATABASES.values()}
-    check_config({**config, "services": databases}, project, folder)
+    check_config({**config, "services": databases}, project, folder, gateway=gateway)
     extra = set(config["services"]) - set(databases)
     expected = {name for owner in owners for name in (owner, owner + "-init")}
+    if gateway:
+        check_gateway(config, project)
+        expected.add("gateway")
     require(extra == expected, "Unexpected services")
-    for service in extra:
+    for service in extra - {"gateway"}:
         owner = service.removesuffix("-init")
         spec = config["services"][service]
         if service in ("catalog", "order"):

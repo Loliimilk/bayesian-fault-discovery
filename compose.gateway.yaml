@@ -1,0 +1,35 @@
+# Add to the five owner overlays. Only Gateway publishes a host port.
+services:
+  catalog:
+    networks: [default, edge]
+  order:
+    networks: [default, edge]
+  gateway:
+    platform: linux/amd64
+    build:
+      context: ./apps/store
+      dockerfile: Dockerfile.service
+      target: gateway
+    environment:
+      CATALOG_HOST: catalog
+      ORDER_HOST: order
+    networks: [edge]
+    ports:
+      - "127.0.0.1:${BFD_GATEWAY_PORT:-8787}:8080"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    dns_opt: ["timeout:1", "attempts:1"]
+    depends_on:
+      catalog:
+        condition: service_healthy
+      order:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-B", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:9090/readyz', timeout=2).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+networks:
+  edge: {}

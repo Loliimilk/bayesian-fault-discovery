@@ -38,7 +38,9 @@ the stored decision when a caller repeats a completed request.
 [Order](docs/order.md) coordinates checkout across Inventory, Pricing
 and Payment without a prior browse request. [Reconciliation](docs/reconciliation.md)
 can recover a lost payment reply and detect unmatched authorizations.
-Gateway, experiments and the optimizer are still to come.
+[API Gateway](docs/gateway.md) exposes the four public API routes on
+IPv4 loopback. The complete service graph runs locally in Compose.
+The storefront, experiment infrastructure and optimizer are still to come.
 
 ## Getting started
 
@@ -57,6 +59,7 @@ python -B tests/test_catalog.py -v
 python -B tests/test_payment.py -v
 python -B tests/test_order.py -v
 python -B tests/test_reconciliation.py -v
+python -B tests/test_gateway.py -v
 ```
 
 With Docker running, choose a disposable integration test.
@@ -70,6 +73,7 @@ With Docker running, choose a disposable integration test.
 | `python -B tools/check_payment.py` | Concurrent authorizations, replay, conflicts and persistence across restarts |
 | `python -B tools/check_order.py` | Checkout, duplicate requests, lost payment replies and dependency recovery |
 | `python -B tools/check_reconciliation.py` | Lost replies, late commits, idempotent recovery and unmatched authorizations |
+| `python -B tools/check_gateway.py` | Public API, private routes, checkout replay and recovery after a Pricing outage |
 
 See the [development guide](docs/setup.md) for the optional container
 check and local test commands. Before contributing, review the

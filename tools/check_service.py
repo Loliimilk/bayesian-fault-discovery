@@ -15,37 +15,43 @@ from apps.store import fixtures
 
 @contextmanager
 def service_stack(owner):
-    if owner not in ("inventory", "pricing", "catalog", "payment", "order"):
+    gateway = owner == "gateway"
+    if not gateway and owner not in ("inventory", "pricing", "catalog", "payment", "order"):
         raise ValueError("Unsupported service")
     project = "bfdcheck" + secrets.token_hex(8)
     print("Disposable project", project, flush=True)
     with tempfile.TemporaryDirectory(prefix=project) as tmp:
         folder = Path(tmp)
         dependencies = {
+            "gateway": ("inventory", "pricing", "catalog", "payment", "order"),
             "catalog": ("inventory", "pricing"),
             "order": ("inventory", "pricing", "payment"),
         }.get(owner, ())
-        owners = (*dependencies, owner)
-        overlays = [f"compose.{name}.yaml" for name in owners]
+        owners = dependencies if gateway else (*dependencies, owner)
+        overlays = [f"compose.{name}.yaml" for name in (*dependencies, owner)]
         for name in ("compose.yaml", *overlays):
             shutil.copyfile(ROOT / name, folder / name)
         shutil.copytree(ROOT / "infra/postgres", folder / "infra/postgres")
         store = folder / "apps/store"
         store.mkdir(parents=True)
         modules = [path for app in owners for path in (f"migrate_{app}.py", f"{app}.py")]
+        if gateway:
+            modules.append("gateway.py")
         for name in ("Dockerfile.service", ".dockerignore", "requirements.lock", "database.py",
                      "fixtures.py", "migration.py", "service_db.py", "http_service.py",
                      "cart.py", "downstream.py", "journal_audit.py", "recovery.py", *modules):
             shutil.copyfile(ROOT / "apps/store" / name, store / name)
         shutil.copytree(ROOT / "apps/store/seed", store / "seed")
 
-        with disposable_stack(folder, project, owners) as (docker, compose):
+        with disposable_stack(folder, project, owners, gateway=gateway) as (docker, compose):
             def run(*args, stdin=None):
                 return docker(*compose, *args, stdin=stdin)
 
-            run("up", "--build", "--wait", "--wait-timeout", "120", owner)
+            run("up", "--build", "--wait", "--wait-timeout", "240" if gateway else "120", owner)
             running = run("ps", "--services", "--status", "running").decode().split()
             expected_services = {name for app in owners for name in (app, app + "-db")}
+            if gateway:
+                expected_services.add("gateway")
             require(set(running) == expected_services, "Unexpected running services")
             yield run, dependencies
             run("logs", "--no-color")
