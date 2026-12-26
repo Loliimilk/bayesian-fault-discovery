@@ -1,54 +1,20 @@
 """Check Inventory over loopback with a simulated database and no external dependencies."""
-from contextlib import ExitStack, contextmanager, nullcontext
-from http.client import HTTPConnection
-from http.server import ThreadingHTTPServer
+from contextlib import ExitStack, nullcontext
 import json
 from pathlib import Path
 import sys
-from threading import Thread
 import unittest
 from unittest.mock import Mock, patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps/store"))
-from http_service import handler_for, management_routes
+from http_helpers import listening, request, result
+from http_service import management_routes
 import inventory
 
 
 EXAMPLES = json.loads((ROOT / "contracts/http.json").read_text(encoding="utf-8"))["routes"]
-
-
-@contextmanager
-def listening(routes):
-    with ThreadingHTTPServer(("127.0.0.1", 0), handler_for(routes)) as server:
-        thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02})
-        thread.start()
-        try:
-            yield server.server_address
-        finally:
-            server.shutdown()
-            thread.join()
-
-
-def request(address, path, body=None, mime="application/json"):
-    client = HTTPConnection(*address, timeout=3)
-    if isinstance(body, dict):
-        body = json.dumps(body).encode()
-    try:
-        client.request("GET" if body is None else "POST", path, body, {"Content-Type": mime})
-        response = client.getresponse()
-        raw = response.read()
-        return response.status, json.loads(raw) if response.headers.get_content_type() == "application/json" else raw
-    finally:
-        client.close()
-
-
-def result(rows):
-    cursor = Mock()
-    cursor.fetchone.return_value = rows[0] if rows else None
-    cursor.fetchall.return_value = rows
-    return cursor
 
 
 class InventoryTests(unittest.TestCase):

@@ -1,0 +1,40 @@
+# Use together with compose.yaml. Start only the pricing service and its dependencies.
+x-pricing: &pricing
+  platform: linux/amd64
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  environment:
+    PGHOST: pricing-db
+    PGDATABASE: pricing
+  build:
+    context: ./apps/store
+    dockerfile: Dockerfile.service
+    target: pricing
+
+services:
+  pricing-init:
+    <<: *pricing
+    build:
+      context: ./apps/store
+      dockerfile: Dockerfile.service
+      target: pricing-init
+    secrets: [pricing_admin]
+    depends_on:
+      pricing-db:
+        condition: service_healthy
+
+  pricing:
+    <<: *pricing
+    dns_opt: ["timeout:1", "attempts:1"]
+    secrets: [pricing_app]
+    depends_on:
+      pricing-db:
+        condition: service_healthy
+      pricing-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-B", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:9090/readyz', timeout=4).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12

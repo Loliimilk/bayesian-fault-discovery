@@ -72,10 +72,14 @@ def disposable_stack(folder, project, overlay=None):
     databases = {k: v for k, v in config["services"].items() if k in DATABASES.values()}
     check_config({**config, "services": databases}, project, folder)
     extra = set(config["services"]) - set(databases)
-    require(extra == ({"inventory", "inventory-init"} if overlay else set()), "Unexpected services")
+    owners = {None: None, "compose.inventory.yaml": "inventory", "compose.pricing.yaml": "pricing"}
+    owner = owners[overlay]
+    require(extra == ({owner, owner + "-init"} if owner else set()), "Unexpected services")
     for service in extra:
         spec = config["services"][service]
-        credential = "inventory_admin" if service == "inventory-init" else "inventory_app"
+        credential = owner + ("_admin" if service.endswith("-init") else "_app")
+        require(spec["environment"]["PGHOST"] == DATABASES[owner] and
+                spec["environment"]["PGDATABASE"] == owner, "Wrong application database")
         require([s["source"] for s in spec["secrets"]] == [credential], "Unexpected application secret")
         require(not any(spec.get(k) for k in ("ports", "volumes", "container_name", "network_mode", "image")),
                 "Unexpected application binding")

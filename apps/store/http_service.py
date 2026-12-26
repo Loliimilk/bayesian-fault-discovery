@@ -1,6 +1,7 @@
 """Small JSON transport for the local store services."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import re
 import sys
 from threading import Thread
 from urllib.parse import parse_qs, urlsplit
@@ -15,6 +16,20 @@ class ApiError(Exception):
 
 def invalid():
     return ApiError(400, "invalid_request", "Invalid request.")
+
+
+def identifier(value):
+    if not isinstance(value, str) or len(value) > 64 or not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", value):
+        raise invalid()
+    return value
+
+
+def product_ids(values):
+    if not isinstance(values, list) or not 1 <= len(values) <= 80:
+        raise invalid()
+    if len({identifier(value) for value in values}) != len(values):
+        raise invalid()
+    return values
 
 
 def unique_fields(pairs):

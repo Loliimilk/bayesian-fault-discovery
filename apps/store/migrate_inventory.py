@@ -1,27 +1,8 @@
-"""Apply Inventory version 2 and its verified initial state in one transaction."""
-import hashlib
-import json
-import os
-from pathlib import Path
-
-from database import connect
+"""Create Inventory tables and import the pinned location and stock data once."""
+from migration import initialize
 
 
-def migrate(db, rows):
-    identity = db.execute("""
-        SELECT datname, pg_get_userbyid(datdba) FROM pg_database
-        WHERE datname = current_database()
-    """).fetchone()
-    if identity != ("inventory", "inventory_owner"):
-        raise RuntimeError("Unexpected Inventory database or owner")
-    db.execute("SET LOCAL ROLE inventory_owner")
-    db.execute("LOCK TABLE public.schema_migrations IN EXCLUSIVE MODE")
-    versions = db.execute("SELECT version FROM public.schema_migrations ORDER BY version").fetchall()
-    if versions == [(1,), (2,)]:
-        return False
-    if versions != [(1,)]:
-        raise RuntimeError("Unsupported Inventory migration history")
-
+def install(db, rows):
     db.execute("""
         CREATE TABLE public.cities (
             id text PRIMARY KEY, name text NOT NULL, region text NOT NULL, timezone text NOT NULL
@@ -49,16 +30,7 @@ def migrate(db, rows):
         cur.executemany("INSERT INTO public.product_ids (id) VALUES (%s)", [(sku,) for sku in ids])
         cur.executemany("INSERT INTO public.stock (product_id, store_id, quantity) "
                         "VALUES (%(product_id)s, %(store_id)s, %(quantity)s)", rows["stock"])
-    db.execute("INSERT INTO public.schema_migrations (version) VALUES (2)")
-    return True
 
 
 if __name__ == "__main__":
-    raw = Path("inventory.json").read_bytes()
-    manifest = json.loads(Path("manifest.json").read_bytes())
-    if hashlib.sha256(raw).hexdigest() != manifest["owners"]["inventory"]["sha256"]:
-        raise SystemExit("Inventory fixture checksum mismatch")
-    with connect(host=os.environ["PGHOST"], database=os.environ["PGDATABASE"],
-                 user="postgres", password_file="/run/secrets/inventory_admin") as connection:
-        changed = migrate(connection, json.loads(raw))
-    print("Inventory migration 2 applied." if changed else "Inventory migration 2 already applied.")
+    initialize("inventory", install)

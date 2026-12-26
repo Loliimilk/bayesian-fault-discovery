@@ -9,14 +9,29 @@ COPY fixtures.py ./
 COPY seed/ seed/
 RUN python -B fixtures.py --output-dir /snapshot
 
-FROM base AS migrate
+FROM base AS migration
+COPY migration.py ./
+USER 10001:10001
+
+FROM migration AS inventory-init
 COPY --from=snapshot /snapshot/inventory.json /snapshot/manifest.json ./
 COPY migrate_inventory.py ./
-USER 10001:10001
 CMD ["python", "-B", "migrate_inventory.py"]
 
-FROM base AS inventory
-COPY http_service.py inventory.py ./
+FROM migration AS pricing-init
+COPY --from=snapshot /snapshot/pricing.json /snapshot/manifest.json ./
+COPY migrate_pricing.py ./
+CMD ["python", "-B", "migrate_pricing.py"]
+
+FROM base AS service
+COPY http_service.py service_db.py ./
 USER 10001:10001
 EXPOSE 8080 9090
+
+FROM service AS pricing
+COPY pricing.py ./
+CMD ["python", "-B", "pricing.py"]
+
+FROM service AS inventory
+COPY inventory.py ./
 CMD ["python", "-B", "inventory.py"]

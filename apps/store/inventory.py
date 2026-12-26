@@ -1,15 +1,6 @@
 """Read city and store information and aggregate available units for a batch."""
-from contextlib import contextmanager
-import os
-import re
-
-from http_service import ApiError, invalid, serve
-
-
-def identifier(value):
-    if not isinstance(value, str) or len(value) > 64 or not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", value):
-        raise invalid()
-    return value
+from http_service import ApiError, identifier, invalid, product_ids, serve
+from service_db import application_db, database_ready, unavailable
 
 
 def city_exists(db, city):
@@ -43,11 +34,7 @@ def routes(open_db):
         if query or not isinstance(body, dict) or set(body) != {"city_id", "product_ids"}:
             raise invalid()
         city = identifier(body["city_id"])
-        ids = body["product_ids"]
-        if not isinstance(ids, list) or not 1 <= len(ids) <= 80:
-            raise invalid()
-        if len({identifier(sku) for sku in ids}) != len(ids):
-            raise invalid()
+        ids = product_ids(body["product_ids"])
         with open_db() as db:
             city_exists(db, city)
             # A missing row is different from a recorded quantity of zero.
@@ -72,34 +59,12 @@ def routes(open_db):
     }
 
 
-def unavailable():
-    return ApiError(503, "dependency_unavailable", "A required service is unavailable.")
-
-
-@contextmanager
 def inventory_db():
-    import psycopg
-    from psycopg.rows import dict_row
-    from database import connect
-
-    try:
-        with connect(host=os.environ["PGHOST"], database=os.environ["PGDATABASE"],
-                     user="inventory_app", password_file="/run/secrets/inventory_app") as db:
-            db.row_factory = dict_row
-            yield db
-    except psycopg.errors.QueryCanceled:
-        raise ApiError(504, "dependency_timeout", "A required service did not respond in time.") from None
-    except (OSError, psycopg.OperationalError, psycopg.errors.UndefinedTable,
-            psycopg.errors.InsufficientPrivilege):
-        raise unavailable() from None
+    return application_db("inventory")
 
 
 def ready():
-    try:
-        with inventory_db() as db:
-            return db.execute("SELECT 1 FROM schema_migrations WHERE version = 2").fetchone() is not None
-    except ApiError:
-        return False
+    return database_ready(inventory_db)
 
 
 if __name__ == "__main__":

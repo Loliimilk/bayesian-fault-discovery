@@ -29,9 +29,10 @@ builds the initial records for all five owners offline. The
 [PostgreSQL setup](docs/databases.md) starts five separate instances and
 checks access and persistence in Docker.
 
-[Inventory](docs/inventory.md) is the first working HTTP service. It
-lists cities and stores and returns available units for one product or a
-batch. The other services, experiments and optimizer are still to come.
+Two HTTP services run independently. [Inventory](docs/inventory.md)
+reports available units by city. [Pricing](docs/pricing.md) returns USD
+prices and calculates pre-tax order totals, including delivery. The
+other services, experiments and optimizer are still to come.
 
 ## Getting started
 
@@ -45,6 +46,7 @@ python -B tests/test_contracts.py -v
 python -B tests/test_fixtures.py -v
 python -B tests/test_database_setup.py -v
 python -B tests/test_inventory.py -v
+python -B tests/test_pricing.py -v
 ```
 
 With Docker running, choose a disposable integration test.
@@ -53,6 +55,7 @@ With Docker running, choose a disposable integration test.
 |---|---|
 | `python -B tools/check_databases.py` | Access and persistence across all five databases |
 | `python -B tools/check_inventory.py` | Inventory API against SQL, missing data, database outage and recovery |
+| `python -B tools/check_pricing.py` | Price pairs, cart totals, delivery threshold, database outage and recovery |
 
 See the [development guide](docs/setup.md) for the optional container
 check and local test commands. Before contributing, review the

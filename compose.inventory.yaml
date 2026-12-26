@@ -9,7 +9,7 @@ x-inventory: &inventory
     PGDATABASE: inventory
   build:
     context: ./apps/store
-    dockerfile: Dockerfile.inventory
+    dockerfile: Dockerfile.service
     target: inventory
 
 services:
@@ -17,8 +17,8 @@ services:
     <<: *inventory
     build:
       context: ./apps/store
-      dockerfile: Dockerfile.inventory
-      target: migrate
+      dockerfile: Dockerfile.service
+      target: inventory-init
     secrets: [inventory_admin]
     depends_on:
       inventory-db:

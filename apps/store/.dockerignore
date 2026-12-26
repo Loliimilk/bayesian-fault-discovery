@@ -8,3 +8,7 @@
 !migrate_inventory.py
 !http_service.py
 !inventory.py
+!migration.py
+!service_db.py
+!migrate_pricing.py
+!pricing.py
