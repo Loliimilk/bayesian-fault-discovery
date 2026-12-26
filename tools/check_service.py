@@ -13,7 +13,7 @@ from apps.store import fixtures
 
 
 def check_service(owner, expected, checks):
-    if owner not in ("inventory", "pricing", "catalog"):
+    if owner not in ("inventory", "pricing", "catalog", "payment"):
         raise ValueError("Unsupported service")
     project = "bfdcheck" + secrets.token_hex(8)
     print("Disposable project", project, flush=True)
@@ -56,7 +56,10 @@ def check_service(owner, expected, checks):
             expected_services = {name for app in owners for name in (app, app + "-db")}
             require(set(running) == expected_services, "Unexpected running services")
             verify("baseline")
-            checks(verify, sql, repeat_migration)
+            check_persistence = checks(verify, sql, repeat_migration)
+            if check_persistence:
+                run("up", "--no-deps", "--force-recreate", "--wait", "--wait-timeout", "90", owner)
+                check_persistence("recreated")
             for dependency in dependencies:
                 run("stop", dependency)
                 verify(dependency + "-offline")
@@ -65,5 +68,8 @@ def check_service(owner, expected, checks):
             run("stop", database)
             verify("offline")
             run("up", "--wait", "--wait-timeout", "90", database)
-            verify("recovered")
+            if check_persistence:
+                check_persistence("recovered")
+            else:
+                verify("recovered")
             run("logs", "--no-color")

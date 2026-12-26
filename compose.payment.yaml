@@ -1,0 +1,40 @@
+# Use together with compose.yaml. Start only the payment service and its dependencies.
+x-payment: &payment
+  platform: linux/amd64
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  environment:
+    PGHOST: payment-db
+    PGDATABASE: payment
+  build:
+    context: ./apps/store
+    dockerfile: Dockerfile.service
+    target: payment
+
+services:
+  payment-init:
+    <<: *payment
+    build:
+      context: ./apps/store
+      dockerfile: Dockerfile.service
+      target: payment-init
+    secrets: [payment_admin]
+    depends_on:
+      payment-db:
+        condition: service_healthy
+
+  payment:
+    <<: *payment
+    dns_opt: ["timeout:1", "attempts:1"]
+    secrets: [payment_app]
+    depends_on:
+      payment-db:
+        condition: service_healthy
+      payment-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-B", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:9090/readyz', timeout=4).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12

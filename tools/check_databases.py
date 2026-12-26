@@ -57,7 +57,7 @@ def disposable_stack(folder, project, owners=()):
     values = {name: (private / name).read_bytes().strip() for name in FILES}
     compose = ["compose", "-p", project, "-f", str(folder / "compose.yaml")]
     for owner in owners:
-        require(owner in ("inventory", "pricing", "catalog"), "Unsupported service")
+        require(owner in ("inventory", "pricing", "catalog", "payment"), "Unsupported service")
         compose.extend(["-f", str(folder / f"compose.{owner}.yaml")])
     env = {k: v for k, v in os.environ.items() if not k.startswith("COMPOSE_")}
 

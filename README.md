@@ -33,7 +33,9 @@ checks access and persistence in Docker.
 It gets availability from [Inventory](docs/inventory.md) and USD prices
 from [Pricing](docs/pricing.md). Inventory also serves city and store
 information. Pricing calculates pre-tax order totals with delivery.
-Gateway, Order, Payment, experiments and the optimizer are still to come.
+[Payment](docs/payment.md) records simulated authorizations and returns
+the stored decision when a caller repeats a completed request.
+Gateway, Order, experiments and the optimizer are still to come.
 
 ## Getting started
 
@@ -49,6 +51,7 @@ python -B tests/test_database_setup.py -v
 python -B tests/test_inventory.py -v
 python -B tests/test_pricing.py -v
 python -B tests/test_catalog.py -v
+python -B tests/test_payment.py -v
 ```
 
 With Docker running, choose a disposable integration test.
@@ -59,6 +62,7 @@ With Docker running, choose a disposable integration test.
 | `python -B tools/check_inventory.py` | Inventory API against SQL, missing data, database outage and recovery |
 | `python -B tools/check_pricing.py` | Price pairs, cart totals, delivery threshold, database outage and recovery |
 | `python -B tools/check_catalog.py` | Listings in eight cities, dependency outages and recovery |
+| `python -B tools/check_payment.py` | Concurrent authorizations, replay, conflicts and persistence across restarts |
 
 See the [development guide](docs/setup.md) for the optional container
 check and local test commands. Before contributing, review the

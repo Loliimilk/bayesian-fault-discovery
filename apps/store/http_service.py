@@ -65,6 +65,19 @@ def parse_body(headers, stream):
         raise invalid() from None
 
 
+class KeyedRoute:
+    """Pass one validated, case-sensitive request key only to routes that need it."""
+
+    def __init__(self, handle):
+        self.handle = handle
+
+    def dispatch(self, query, body, headers):
+        keys = headers.get_all("Idempotency-Key", [])
+        if len(keys) != 1 or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", keys[0]):
+            raise invalid()
+        return self.handle(query, body, keys[0])
+
+
 def handler_for(routes):
     class Handler(BaseHTTPRequestHandler):
         timeout = 5
@@ -85,6 +98,10 @@ def handler_for(routes):
             if route is None:
                 raise ApiError(404, "route_not_found", "Route not found.")
             body = parse_body(self.headers, self.rfile) if self.command == "POST" else None
+            if isinstance(route, KeyedRoute):
+                if self.command == "GET" and self.headers.get_all("Content-Length", []) not in ([], ["0"]):
+                    raise invalid()
+                return route.dispatch(query, body, self.headers)
             return route(query, body)
 
         def respond(self):
