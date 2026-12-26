@@ -23,10 +23,19 @@ COPY --from=snapshot /snapshot/pricing.json /snapshot/manifest.json ./
 COPY migrate_pricing.py ./
 CMD ["python", "-B", "migrate_pricing.py"]
 
+FROM migration AS catalog-init
+COPY --from=snapshot /snapshot/catalog.json /snapshot/manifest.json ./
+COPY migrate_catalog.py ./
+CMD ["python", "-B", "migrate_catalog.py"]
+
 FROM base AS service
 COPY http_service.py service_db.py ./
 USER 10001:10001
 EXPOSE 8080 9090
+
+FROM service AS catalog
+COPY catalog.py ./
+CMD ["python", "-B", "catalog.py"]
 
 FROM service AS pricing
 COPY pricing.py ./

@@ -51,13 +51,14 @@ def check_config(config, project, folder):
 
 
 @contextmanager
-def disposable_stack(folder, project, overlay=None):
+def disposable_stack(folder, project, owners=()):
     private = folder / "secrets"
     provision(private)
     values = {name: (private / name).read_bytes().strip() for name in FILES}
     compose = ["compose", "-p", project, "-f", str(folder / "compose.yaml")]
-    if overlay:
-        compose.extend(["-f", str(folder / overlay)])
+    for owner in owners:
+        require(owner in ("inventory", "pricing", "catalog"), "Unsupported service")
+        compose.extend(["-f", str(folder / f"compose.{owner}.yaml")])
     env = {k: v for k, v in os.environ.items() if not k.startswith("COMPOSE_")}
 
     def docker(*args, stdin=None):
@@ -72,11 +73,14 @@ def disposable_stack(folder, project, overlay=None):
     databases = {k: v for k, v in config["services"].items() if k in DATABASES.values()}
     check_config({**config, "services": databases}, project, folder)
     extra = set(config["services"]) - set(databases)
-    owners = {None: None, "compose.inventory.yaml": "inventory", "compose.pricing.yaml": "pricing"}
-    owner = owners[overlay]
-    require(extra == ({owner, owner + "-init"} if owner else set()), "Unexpected services")
+    expected = {name for owner in owners for name in (owner, owner + "-init")}
+    require(extra == expected, "Unexpected services")
     for service in extra:
+        owner = service.removesuffix("-init")
         spec = config["services"][service]
+        if service == "catalog":
+            require(spec["environment"].get("INVENTORY_HOST") == "inventory" and
+                    spec["environment"].get("PRICING_HOST") == "pricing", "Unexpected Catalog dependency")
         credential = owner + ("_admin" if service.endswith("-init") else "_app")
         require(spec["environment"]["PGHOST"] == DATABASES[owner] and
                 spec["environment"]["PGDATABASE"] == owner, "Wrong application database")

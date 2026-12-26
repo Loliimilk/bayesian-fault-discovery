@@ -1,0 +1,48 @@
+# Combine with the base, Inventory and Pricing files. Start catalog.
+x-catalog: &catalog
+  platform: linux/amd64
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  environment: &catalog-db
+    PGHOST: catalog-db
+    PGDATABASE: catalog
+  build:
+    context: ./apps/store
+    dockerfile: Dockerfile.service
+    target: catalog
+
+services:
+  catalog-init:
+    <<: *catalog
+    build:
+      context: ./apps/store
+      dockerfile: Dockerfile.service
+      target: catalog-init
+    secrets: [catalog_admin]
+    depends_on:
+      catalog-db:
+        condition: service_healthy
+
+  catalog:
+    <<: *catalog
+    dns_opt: ["timeout:1", "attempts:1"]
+    environment:
+      <<: *catalog-db
+      INVENTORY_HOST: inventory
+      PRICING_HOST: pricing
+    secrets: [catalog_app]
+    depends_on:
+      catalog-db:
+        condition: service_healthy
+      inventory:
+        condition: service_healthy
+      pricing:
+        condition: service_healthy
+      catalog-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-B", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:9090/readyz', timeout=4).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12

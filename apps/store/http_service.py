@@ -39,13 +39,23 @@ def unique_fields(pairs):
     return fields
 
 
+MAX_BODY = 16 * 1024
+
+
 def parse_body(headers, stream):
     lengths = headers.get_all("Content-Length", [])
-    if len(lengths) != 1 or headers.get_content_type() != "application/json":
+    if len(lengths) != 1:
         raise invalid()
     try:
         size = int(lengths[0])
-        if not 0 < size <= 16384:
+        if size <= 0:
+            raise invalid()
+        if size > MAX_BODY or headers.get_content_type() != "application/json":
+            # Closing with unread bytes can reset the connection before the
+            # client receives 400. Drain small rejected bodies without
+            # parsing them or allowing unbounded reads.
+            if size <= 2 * MAX_BODY:
+                stream.read(size)
             raise invalid()
         raw = stream.read(size)
         if len(raw) != size:

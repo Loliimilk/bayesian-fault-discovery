@@ -1,5 +1,7 @@
 """Check Inventory over loopback with a simulated database and no external dependencies."""
 from contextlib import ExitStack, nullcontext
+from email.message import Message
+from io import BytesIO
 import json
 from pathlib import Path
 import sys
@@ -10,7 +12,7 @@ from unittest.mock import Mock, patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps/store"))
 from http_helpers import listening, request, result
-from http_service import management_routes
+from http_service import ApiError, management_routes, parse_body
 import inventory
 
 
@@ -70,6 +72,18 @@ class InventoryTests(unittest.TestCase):
             status, error = request(self.address, "/internal/availability", body)
             self.assertEqual((status, error["error"]["code"]), (400, "invalid_request"))
         self.connect.assert_not_called()
+
+    def test_rejected_body_drain_is_bounded(self):
+        for size, mime, consumed in ((40, "text/plain", 40), (16385, "application/json", 16385),
+                                     (1000000, "application/json", 0)):
+            headers = Message()
+            headers["Content-Length"] = str(size)
+            headers["Content-Type"] = mime
+            stream = BytesIO(b"0" + b" " * (size - 1))
+            with self.assertRaises(ApiError) as error:
+                parse_body(headers, stream)
+            self.assertEqual(error.exception.status, 400)
+            self.assertEqual(stream.tell(), consumed)
 
     def test_bad_json_and_extra_fields(self):
         for body in (b"{", b"\xff", b"[]", b"x" * 16385,

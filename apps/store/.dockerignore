@@ -12,3 +12,5 @@
 !service_db.py
 !migrate_pricing.py
 !pricing.py
+!migrate_catalog.py
+!catalog.py
