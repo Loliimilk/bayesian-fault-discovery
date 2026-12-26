@@ -57,7 +57,7 @@ def disposable_stack(folder, project, owners=()):
     values = {name: (private / name).read_bytes().strip() for name in FILES}
     compose = ["compose", "-p", project, "-f", str(folder / "compose.yaml")]
     for owner in owners:
-        require(owner in ("inventory", "pricing", "catalog", "payment"), "Unsupported service")
+        require(owner in ("inventory", "pricing", "catalog", "payment", "order"), "Unsupported service")
         compose.extend(["-f", str(folder / f"compose.{owner}.yaml")])
     env = {k: v for k, v in os.environ.items() if not k.startswith("COMPOSE_")}
 
@@ -78,9 +78,11 @@ def disposable_stack(folder, project, owners=()):
     for service in extra:
         owner = service.removesuffix("-init")
         spec = config["services"][service]
-        if service == "catalog":
+        if service in ("catalog", "order"):
             require(spec["environment"].get("INVENTORY_HOST") == "inventory" and
-                    spec["environment"].get("PRICING_HOST") == "pricing", "Unexpected Catalog dependency")
+                    spec["environment"].get("PRICING_HOST") == "pricing", "Unexpected store dependency")
+        if service == "order":
+            require(spec["environment"].get("PAYMENT_HOST") == "payment", "Unexpected Payment host")
         credential = owner + ("_admin" if service.endswith("-init") else "_app")
         require(spec["environment"]["PGHOST"] == DATABASES[owner] and
                 spec["environment"]["PGDATABASE"] == owner, "Wrong application database")

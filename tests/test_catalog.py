@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "apps/store"))
 import catalog
+import downstream
 import fixtures
 from http_helpers import listening, request, result
 
@@ -120,7 +121,7 @@ class CatalogTests(unittest.TestCase):
                 "code": "dependency_unavailable", "message": "Pricing is unavailable."}}))
 
     def test_timeout_without_retry(self):
-        with patch.object(catalog, "HTTPConnection") as connection:
+        with patch.object(downstream, "HTTPConnection") as connection:
             connection.return_value.getresponse.side_effect = TimeoutError
             status, body = request(self.address, BROWSE)
             self.assertEqual((status, body["error"]["code"]), (504, "dependency_timeout"))

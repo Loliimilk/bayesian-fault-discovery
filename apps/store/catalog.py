@@ -1,35 +1,13 @@
 """Join ordered descriptions with one availability batch and one price batch."""
-from http.client import HTTPConnection, HTTPException
-import json
 import os
 
-from http_service import ApiError, identifier, invalid, serve, unique_fields
+from downstream import exchange, index_batch, unavailable
+from http_service import ApiError, identifier, invalid, serve
 from service_db import application_db, database_ready
 
 
-def unavailable(service):
-    return ApiError(503, "dependency_unavailable", f"{service} is unavailable.")
-
-
 def fetch(service, address, path, body=None):
-    connection = HTTPConnection(*address, timeout=2)
-    try:
-        if body is None:
-            connection.request("GET", path)
-        else:
-            connection.request("POST", path, json.dumps(body), {"Content-Type": "application/json"})
-        with connection.getresponse() as response:
-            status = response.status
-            if response.headers.get_content_type() != "application/json":
-                raise ValueError
-            data = json.loads(response.read().decode("utf-8"), object_pairs_hook=unique_fields)
-    except TimeoutError:
-        raise ApiError(504, "dependency_timeout", f"{service} timed out.") from None
-    except (OSError, HTTPException, ApiError, ValueError, RecursionError):
-        raise unavailable(service) from None
-    finally:
-        connection.close()
-
+    status, data = exchange(service, address, path, body)
     if status == 200 and isinstance(data, list):
         return data
     error = data.get("error") if isinstance(data, dict) else None
@@ -45,20 +23,6 @@ def fetch(service, address, path, body=None):
     if status == 504 and code == "dependency_timeout":
         raise ApiError(504, "dependency_timeout", f"{service} timed out.")
     raise unavailable(service)
-
-
-def index_batch(service, rows, ids, fields):
-    indexed = {}
-    for row in rows:
-        if not isinstance(row, dict) or set(row) != {"product_id", *fields}:
-            raise unavailable(service)
-        sku = row["product_id"]
-        if not isinstance(sku, str) or sku in indexed or any(type(row[k]) is not int for k in fields):
-            raise unavailable(service)
-        indexed[sku] = {k: row[k] for k in fields}
-    if set(indexed) != set(ids):
-        raise unavailable(service)
-    return indexed
 
 
 def city_id(query):

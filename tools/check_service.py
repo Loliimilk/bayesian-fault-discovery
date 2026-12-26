@@ -13,13 +13,16 @@ from apps.store import fixtures
 
 
 def check_service(owner, expected, checks):
-    if owner not in ("inventory", "pricing", "catalog", "payment"):
+    if owner not in ("inventory", "pricing", "catalog", "payment", "order"):
         raise ValueError("Unsupported service")
     project = "bfdcheck" + secrets.token_hex(8)
     print("Disposable project", project, flush=True)
     with tempfile.TemporaryDirectory(prefix=project) as tmp:
         folder = Path(tmp)
-        dependencies = ("inventory", "pricing") if owner == "catalog" else ()
+        dependencies = {
+            "catalog": ("inventory", "pricing"),
+            "order": ("inventory", "pricing", "payment"),
+        }.get(owner, ())
         owners = (*dependencies, owner)
         overlays = [f"compose.{name}.yaml" for name in owners]
         for name in ("compose.yaml", *overlays):
@@ -30,7 +33,7 @@ def check_service(owner, expected, checks):
         modules = [path for app in owners for path in (f"migrate_{app}.py", f"{app}.py")]
         for name in ("Dockerfile.service", ".dockerignore", "requirements.lock", "database.py",
                      "fixtures.py", "migration.py", "service_db.py", "http_service.py",
-                     *modules):
+                     "cart.py", "downstream.py", *modules):
             shutil.copyfile(ROOT / "apps/store" / name, store / name)
         shutil.copytree(ROOT / "apps/store/seed", store / "seed")
         probe = (ROOT / f"tests/{owner}_probe.py").read_bytes()

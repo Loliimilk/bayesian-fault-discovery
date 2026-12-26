@@ -33,13 +33,18 @@ COPY --from=snapshot /snapshot/payment.json /snapshot/manifest.json ./
 COPY migrate_payment.py ./
 CMD ["python", "-B", "migrate_payment.py"]
 
+FROM migration AS order-init
+COPY --from=snapshot /snapshot/order.json /snapshot/manifest.json ./
+COPY migrate_order.py ./
+CMD ["python", "-B", "migrate_order.py"]
+
 FROM base AS service
 COPY http_service.py service_db.py ./
 USER 10001:10001
 EXPOSE 8080 9090
 
 FROM service AS catalog
-COPY catalog.py ./
+COPY catalog.py downstream.py ./
 CMD ["python", "-B", "catalog.py"]
 
 FROM service AS payment
@@ -47,8 +52,12 @@ COPY payment.py ./
 CMD ["python", "-B", "payment.py"]
 
 FROM service AS pricing
-COPY pricing.py ./
+COPY pricing.py cart.py ./
 CMD ["python", "-B", "pricing.py"]
+
+FROM service AS order
+COPY order.py cart.py downstream.py ./
+CMD ["python", "-B", "order.py"]
 
 FROM service AS inventory
 COPY inventory.py ./

@@ -1,0 +1,51 @@
+# Combine with the base, Inventory, Pricing and Payment files. Start order.
+x-order: &order
+  platform: linux/amd64
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  environment: &order-db
+    PGHOST: order-db
+    PGDATABASE: order
+  build:
+    context: ./apps/store
+    dockerfile: Dockerfile.service
+    target: order
+
+services:
+  order-init:
+    <<: *order
+    build:
+      context: ./apps/store
+      dockerfile: Dockerfile.service
+      target: order-init
+    secrets: [order_admin]
+    depends_on:
+      order-db:
+        condition: service_healthy
+
+  order:
+    <<: *order
+    dns_opt: ["timeout:1", "attempts:1"]
+    environment:
+      <<: *order-db
+      INVENTORY_HOST: inventory
+      PRICING_HOST: pricing
+      PAYMENT_HOST: payment
+    secrets: [order_app]
+    depends_on:
+      order-db:
+        condition: service_healthy
+      inventory:
+        condition: service_healthy
+      pricing:
+        condition: service_healthy
+      payment:
+        condition: service_healthy
+      order-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-B", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:9090/readyz', timeout=4).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
