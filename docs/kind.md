@@ -1,7 +1,8 @@
 # Single-node Kind lab
 
 This step prepares Kubernetes and an empty application namespace.
-The store, databases, monitoring and fault injection are outside this step.
+The [PostgreSQL installer](kind-databases.md) is a separate step.
+Verify the empty cluster before adding workloads.
 
 | Resource | Value |
 |---|---|

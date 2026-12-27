@@ -22,6 +22,11 @@ FROM base AS migration
 COPY migration.py ./
 USER 10001:10001
 
+FROM migration AS kind-db
+COPY --from=snapshot /snapshot/ ./
+COPY migrate_catalog.py migrate_inventory.py migrate_pricing.py migrate_order.py migrate_payment.py ./
+COPY db_probe.py kind_probe.py ./
+
 FROM migration AS inventory-init
 COPY --from=snapshot /snapshot/inventory.json /snapshot/manifest.json ./
 COPY migrate_inventory.py ./

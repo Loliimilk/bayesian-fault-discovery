@@ -2,6 +2,7 @@
 !requirements.lock
 !database.py
 !db_probe.py
+!kind_probe.py
 !fixtures.py
 !seed/
 seed/*

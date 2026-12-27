@@ -1,5 +1,6 @@
 """Manage only this checkout's single-node Kind lab on a local Docker engine."""
 import argparse
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -122,6 +123,33 @@ class Lab:
             print("Deleted bfd-lab")
         else:
             print("Verified existing bfd-lab and namespace", NAMESPACE)
+            return namespace_uid
+
+
+@contextmanager
+def locked_lab(context, *, check_resources):
+    architecture()
+    import fcntl
+
+    p = pins()
+    verify(p)
+    if check_resources:
+        check_host()
+    check_engine(p, context)
+    require(not os.environ.get("KIND_EXPERIMENTAL_DOCKER_NETWORK"), "Unexpected Kind network override")
+    os.umask(0o077)
+    STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    require(STATE.resolve() == STATE and STATE.stat().st_uid == os.getuid()
+            and not STATE.stat().st_mode & 0o077, "Expected a private Linux state directory")
+    lab = Lab(context, p)
+    os.environ.update(DOCKER_CONTEXT=context, KIND_EXPERIMENTAL_PROVIDER="docker",
+                      KUBECONFIG=str(lab.config))
+    with (STATE / "bootstrap.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise CheckError("Another lab operation is active") from None
+        yield lab
 
 
 def main():
@@ -133,27 +161,7 @@ def main():
     if (args.action == "delete") != bool(args.confirm):
         parser.error("Use --confirm bfd-lab only with delete")
     try:
-        architecture()
-        import fcntl
-
-        p = pins()
-        verify(p)
-        if args.action == "up":
-            check_host()
-        check_engine(p, args.context)
-        require(not os.environ.get("KIND_EXPERIMENTAL_DOCKER_NETWORK"), "Unexpected Kind network override")
-        os.umask(0o077)
-        STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
-        require(STATE.resolve() == STATE and STATE.stat().st_uid == os.getuid()
-                and not STATE.stat().st_mode & 0o077, "Expected a private Linux state directory")
-        lab = Lab(args.context, p)
-        os.environ.update(DOCKER_CONTEXT=args.context, KIND_EXPERIMENTAL_PROVIDER="docker",
-                          KUBECONFIG=str(lab.config))
-        with (STATE / "bootstrap.lock").open("a") as lock:
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                raise CheckError("Another lab operation is active") from None
+        with locked_lab(args.context, check_resources=args.action == "up") as lab:
             lab.run(args.action)
     except CheckError as exc:
         print("Stopped.", exc)
