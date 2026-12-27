@@ -192,6 +192,7 @@ class ArchiveTests(unittest.TestCase):
 
     def exercise_collection(self):
         store = Mock(uid="store")
+        store.objects.return_value = []
         lab = store.lab
         job = self.docs[-1]
         pod = deepcopy(job["spec"]["template"])

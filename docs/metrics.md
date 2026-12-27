@@ -32,9 +32,16 @@ scrape health when interpreting changes.
 
 Process metrics carry the `service` label. Request metrics also carry
 `operation` and `outcome`. Dependency metrics add `protocol` (`http` or
-`sql`) and `target`. The caller's operation stays attached to its outgoing
+`sql`), `target` and `route`. The caller's operation stays attached to its outgoing
 calls. For example, an Order checkout records calls to `inventory`,
 `pricing`, `payment` and `order-db` under `operation="checkout"`.
+
+Gateway derives `route` from the public operation and ignores any client
+`X-Store-Route` value. Internal requests propagate `browse` or `checkout`
+in that header. Missing, duplicate or unrecognized values at a downstream
+service become `other`. For example, Inventory can record `availability`
+on either route. This lets the [graph check](dependency-graph.md)
+separate their SQL activity. The header is diagnostic and grants no access.
 
 Operations come from a fixed method and path table. Values include
 `browse`, `checkout`, `availability`, `prices`, `quote`, `authorize`,

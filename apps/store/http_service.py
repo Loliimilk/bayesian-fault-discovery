@@ -8,7 +8,7 @@ import sys
 from threading import Thread
 from urllib.parse import parse_qs, urlsplit
 
-from store_metrics import Metrics
+from store_metrics import Metrics, ROUTE_HEADER
 
 
 class ApiError(Exception):
@@ -140,7 +140,7 @@ def handler_for(routes, metrics=None):
             if metrics is None:
                 self.reply()
                 return
-            with metrics.request(self.command, self.path) as event:
+            with metrics.request(self.command, self.path, self.headers.get_all(ROUTE_HEADER, [])) as event:
                 status = self.reply()
                 if status is None:
                     event.outcome = "write_error"

@@ -1,6 +1,7 @@
 """Exercise store telemetry over loopback HTTP with synthetic database results."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
+from email.message import Message
 from http.client import HTTPConnection
 import json
 from pathlib import Path
@@ -266,6 +267,14 @@ class StoreMetricsTests(unittest.TestCase):
         self.assertNotIn(b"customer", raw)
         self.assertEqual(list(samples(raw, "store_http_requests_total").values()), [12])
 
+    def test_only_bounded_routes_propagate(self):
+        with sm.Metrics("gateway").request("GET", "/api/products", ["checkout"]):
+            self.assertEqual(sm.route_headers(), {sm.ROUTE_HEADER: "browse"})
+        for headers in (["unknown"], ["browse", "checkout"], []):
+            with sm.Metrics("inventory").request("POST", "/internal/availability", headers):
+                self.assertEqual(sm.route_headers(), {})
+        self.assertEqual(sm.route_headers(), {})
+
     def test_handler_error_and_interrupted_delivery(self):
         metrics = sm.Metrics("catalog")
         routes = {("GET", "/api/products"): Mock(side_effect=RuntimeError("private message"))}
@@ -274,6 +283,7 @@ class StoreMetricsTests(unittest.TestCase):
         from http_service import handler_for
         handler = object.__new__(handler_for({}, metrics))
         handler.command, handler.path = "GET", "/api/products"
+        handler.headers = Message()
         handler.dispatch = Mock(return_value=(200, []))
         handler.send_response = Mock(side_effect=BrokenPipeError)
         handler.respond()

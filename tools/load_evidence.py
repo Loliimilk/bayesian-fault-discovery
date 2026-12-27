@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from bootstrap_kind import NODE, CheckError, require
+from bootstrap_kind import NAMESPACE, NODE, CheckError, require
 from check_platform import clock
 from kind_store import forward
 from kind_db_checks import topology
@@ -23,13 +23,16 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps/optimizer/src"))
 from fault_discovery.client_context import score_control
 from fault_discovery.client_score import DEADLINE_MS
+from fault_discovery.topology_sources import configured
 
 
 SCRIPTS = ("load/store.js", "apps/store/journal_audit.py", "tools/load_observer.py",
            "tools/load_export.py", "tools/load_evidence.py", "tools/kind_load.py", "tools/telemetry.py",
            "apps/optimizer/src/fault_discovery/client_capture.py",
            "apps/optimizer/src/fault_discovery/client_context.py",
-           "apps/optimizer/src/fault_discovery/client_score.py")
+           "apps/optimizer/src/fault_discovery/client_score.py",
+           "apps/optimizer/src/fault_discovery/topology_sources.py", "tools/freeze_topology.py",
+           "apps/store/store_metrics.py", "apps/store/downstream.py", "apps/store/http_service.py")
 DIAGNOSTIC_ERRORS = (CheckError, HTTPException, OSError, subprocess.SubprocessError, KeyError, TypeError, ValueError)
 
 
@@ -50,7 +53,7 @@ def _audit_journals(store, targets):
 
 
 def _metrics(lab, before, end):
-    rows, traffic, problems = [], {}, []
+    rows, calls, traffic, problems = [], [], {}, []
     try:
         pod = json.loads(lab.kube("get", "pod", NAME, "-n", MONITOR, "-o", "json"))
         monitor = before["monitor"]
@@ -70,13 +73,18 @@ def _metrics(lab, before, end):
                 for operation in ("browse", "checkout"):
                     if operation not in gateway:
                         problems.append(f"missing gateway {operation} {key}")
+            # Route and Pod identity are lost in the aggregate rate queries.
+            counters = '{job="store",__name__=~"store_(http|dependency)_requests_total"}'
+            calls = telemetry.query(binding, counters + f"[{telemetry.WINDOW}s]", end, "matrix")
+            if not calls:
+                problems.append("missing business counters")
     except DIAGNOSTIC_ERRORS:
         problems.append("monitoring identity, clock or query unavailable")
     try:
         report = telemetry.audit(before["targets"], rows, end)
     except DIAGNOSTIC_ERRORS:
         report = {"series": [], "problems": ["invalid resource series"]}
-    return {"end_seconds": end, "range_seconds": telemetry.WINDOW, "raw": rows, "traffic": traffic,
+    return {"end_seconds": end, "range_seconds": telemetry.WINDOW, "raw": rows, "traffic": traffic, "calls": calls,
             "series": report["series"], "problems": problems + report["problems"]}
 
 
@@ -178,6 +186,15 @@ def seal(directory, plan, head, docs, context, copied, metrics, journals):
     return verify(directory, plan, head, docs, rr.digest(archive))
 
 
+def _configuration(objects, store_uid, before):
+    snapshot = configured(objects, NAMESPACE, store_uid)
+    for name, binding in snapshot["bindings"].items():
+        if (before["objects"].get((binding["kind"], name)) != binding["uid"]
+                or before["objects"].get(("Service", name)) != binding["service_uid"]):
+            snapshot["problems"].append("workload or Service replaced: " + name)
+    return snapshot
+
+
 def collect(store, before, plan, head, docs, directory):
     lab = store.lab
     uids = {o["kind"]: json.loads(_read(directory, o["kind"] + ".json"))["uid"] for o in docs}
@@ -200,6 +217,12 @@ def collect(store, before, plan, head, docs, directory):
         journals = _audit_journals(store, after)
     else:
         journals = {"settled": False, "reasons": ["store_identity_changed"]}
+    try:
+        context["configuration"] = _configuration(objects, store.uid, before)
+    except DIAGNOSTIC_ERRORS as error:
+        # Keep the primary client result even if the graph cannot be qualified.
+        context["configuration"] = {"bindings": {}, "edges": [], "problems": [
+            "invalid dependency configuration: " + type(error).__name__]}
     # Use the same endpoint as the client coverage deadline. Do not query
     # "now" after waiting for the generator to drain and the export to finish.
     try:

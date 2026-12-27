@@ -73,6 +73,9 @@ against one observation window before computing those scores.
 The [control archive](docs/control-evidence.md) binds these observations
 to the generator, target pods, resource samples and Order and Payment
 journals. Replay checks the files and recomputes both client scores.
+The [dependency graph](docs/dependency-graph.md) can then be frozen
+offline if the configured endpoints and observed calls match the
+contract for both browse and checkout.
 
 ## Run the store
 
@@ -116,6 +119,7 @@ python -B tests/test_readiness.py -v
 python -B tests/test_record_run.py -v
 python -B tests/test_kind_load.py -v
 python -B tests/test_load_evidence.py -v
+python -B tests/test_topology_sources.py -v
 python -B tests/test_bootstrap_kind.py -v
 python -B tests/test_kind_databases.py -v
 python -B tests/test_kind_store.py -v

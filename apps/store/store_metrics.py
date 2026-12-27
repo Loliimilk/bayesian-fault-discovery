@@ -26,6 +26,8 @@ OPERATIONS = {
 LIMITS_MS = (5, 10, 25, 50, 100, 150, 250, 400, 500, 800, 1000, 1500, 2000, 5000, 10000)
 LIMITS_NS = tuple(ms * 1_000_000 for ms in LIMITS_MS)
 BOUNDARIES = tuple(str(ms / 1000) for ms in LIMITS_MS) + ("+Inf",)
+ROUTE_HEADER = "X-Store-Route"
+ROUTES = ("browse", "checkout")
 _ACTIVE = ContextVar("store_request", default=None)
 
 
@@ -66,9 +68,15 @@ class Metrics:
         self.samples = {"http": {}, "dependency": {}}
 
     @contextmanager
-    def request(self, method, path):
+    def request(self, method, path, routes=()):
         operation = OPERATIONS.get((method, path.partition("?")[0]), "unmatched")
-        token = _ACTIVE.set((self, operation))
+        # Only Gateway assigns the public route. Never turn arbitrary header
+        # values or request paths into time series labels.
+        if self.service == "gateway":
+            route = operation if operation in ROUTES else "other"
+        else:
+            route = routes[0] if len(routes) == 1 and routes[0] in ROUTES else "other"
+        token = _ACTIVE.set((self, operation, route))
         try:
             with self.measure("http", operation) as event:
                 yield event
@@ -76,14 +84,14 @@ class Metrics:
             _ACTIVE.reset(token)
 
     @contextmanager
-    def measure(self, family, operation, protocol=None, target=None):
+    def measure(self, family, operation, protocol=None, target=None, route=None):
         event = Observation()
         start = perf_counter_ns()
         try:
             yield event
         finally:
             elapsed = perf_counter_ns() - start
-            key = (operation, event.outcome, protocol, target)
+            key = (operation, event.outcome, protocol, target, route)
             with self.lock:
                 rows = self.samples[family]
                 if key not in rows:
@@ -121,10 +129,10 @@ class Metrics:
             histogram = f"store_{family}_request_duration_seconds"
             counts = [f"# TYPE {counter} counter"]
             durations = [f"# TYPE {histogram} histogram"]
-            for (operation, outcome, protocol, target), bins, total_ns in rows:
+            for (operation, outcome, protocol, target, route), bins, total_ns in rows:
                 labels = f'{service},operation="{operation}",outcome="{outcome}"'
                 if protocol:
-                    labels += f',protocol="{protocol}",target="{target}"'
+                    labels += f',protocol="{protocol}",target="{target}",route="{route}"'
                 count = 0
                 for upper, size in zip(BOUNDARIES, bins):
                     count += size
@@ -137,6 +145,13 @@ class Metrics:
         return ("\n".join(lines) + "\n").encode("ascii")
 
 
+def route_headers():
+    active = _ACTIVE.get()
+    if active is None or active[2] not in ROUTES:
+        return {}
+    return {ROUTE_HEADER: active[2]}
+
+
 @contextmanager
 def dependency(protocol, peer):
     """Only business handlers establish a caller. Readiness and maintenance do not."""
@@ -144,12 +159,12 @@ def dependency(protocol, peer):
     if active is None:
         yield Observation()
         return
-    metrics, operation = active
+    metrics, operation, route = active
     if protocol == "sql":
         target = peer + "-db" if peer == metrics.service and peer in SERVICES[1:] else "other"
     elif protocol == "http":
         target = peer.lower() if peer.lower() in SERVICES else "other"
     else:
         raise ValueError("Unsupported dependency protocol")
-    with metrics.measure("dependency", operation, protocol, target) as event:
+    with metrics.measure("dependency", operation, protocol, target, route) as event:
         yield event

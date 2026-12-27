@@ -3,7 +3,7 @@ from http.client import HTTPConnection, HTTPException
 import json
 
 from http_service import ApiError, JsonPayload, unique_fields
-from store_metrics import dependency
+from store_metrics import dependency, route_headers
 
 
 def unavailable(service):
@@ -25,7 +25,9 @@ def exchange(service, address, path, body=None, key=None, *, timeout=2, relay_li
 def _exchange(service, address, path, body, key, timeout, relay_limit):
     connection = HTTPConnection(*address, timeout=timeout)
     try:
-        headers = {} if key is None else {"Idempotency-Key": key}
+        headers = route_headers()
+        if key is not None:
+            headers["Idempotency-Key"] = key
         if body is None:
             connection.request("GET", path, headers=headers)
         else:

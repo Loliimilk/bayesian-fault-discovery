@@ -61,10 +61,10 @@ contains the following evidence.
 | Files | Contents |
 |---|---|
 | `intent.json`, resource receipts, `reader.json` | Readiness digest, submitted resource digest and Kubernetes identities |
-| `initial.json`, `sample-*.json`, `context.json` | Preflight state, poll times, target UIDs, storage bindings, runtime identities and final target snapshot |
+| `initial.json`, `sample-*.json`, `context.json` | Preflight state, poll times, target UIDs, storage bindings, runtime identities, final target snapshot and configured dependencies |
 | Pod UID followed by `.events.jsonl`, `.metrics.jsonl`, `.summary.json` | Three raw k6 files copied from the bound claim |
 | `score.json` | [Client verdicts](client-scoring.md), diagnostic counts and any invalidity reasons |
-| `metrics.json` | Raw resource series, coverage checks, traffic summaries and monitoring problems |
+| `metrics.json` | Raw resource series, coverage checks, traffic summaries, raw route counters and monitoring problems |
 | `journals.json` | Read-only Order and Payment comparison after the Job finishes |
 | `archive.json` | SHA-256 digests of the evidence files and source scripts, plus the run, capture and readiness identifiers |
 
@@ -74,6 +74,11 @@ for completions. Preserve [native resource timestamps](telemetry.md).
 A missing sample or an unavailable query can block the control while a
 valid client result remains available. Server histograms cannot replace
 a missing client outcome.
+
+Use [graph verification](dependency-graph.md) to compare the endpoint
+bindings in `context.json` with counter increases in `metrics.json`.
+This separate offline step preserves the client verdict even when a
+dependency cannot be confirmed.
 
 The [journal audit](reconciliation.md) compares counts and matching
 digests across two reads. Verification also compares the full run's
