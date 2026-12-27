@@ -82,5 +82,6 @@ service never fills gaps with zero or returns a partial batch.
 Port 9090 separates process health (`/healthz`) from database readiness
 (`/readyz`). Readiness checks authenticated access and migration version 2.
 It does not audit every stock row. The Compose service limits DNS retries
-when the database disappears. The `/metrics` endpoint currently exposes
-only service identity. Request and resource instrumentation comes later.
+when the database disappears. The [metrics endpoint](metrics.md) reports
+traffic, calls to `inventory-db` and process resources. Database checks
+from `/readyz` are excluded from the dependency counts.

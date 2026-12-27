@@ -10,8 +10,8 @@ from http_service import handler_for
 
 
 @contextmanager
-def listening(routes):
-    with ThreadingHTTPServer(("127.0.0.1", 0), handler_for(routes)) as server:
+def listening(routes, metrics=None):
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler_for(routes, metrics)) as server:
         thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02})
         thread.start()
         try:

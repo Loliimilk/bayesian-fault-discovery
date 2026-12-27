@@ -17,9 +17,10 @@ UPSTREAM = {
     "catalog": ("inventory", "pricing"),
     "order": ("inventory", "pricing", "payment"),
 }
-COMMON = ("requirements.lock", "database.py", "service_db.py", "http_service.py")
+COMMON = ("requirements.lock", "database.py", "service_db.py", "http_service.py", "store_metrics.py")
 FILES = {
-    "gateway": ("gateway.py", "downstream.py", "http_service.py", "storefront/index.html",
+    "gateway": ("gateway.py", "downstream.py", "http_service.py", "store_metrics.py",
+                "storefront/index.html",
                 "storefront/app.js", "storefront/styles.css", "storefront/checkout.mjs"),
     "inventory": (*COMMON, "inventory.py"),
     "pricing": (*COMMON, "pricing.py", "cart.py"),

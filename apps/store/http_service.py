@@ -8,6 +8,8 @@ import sys
 from threading import Thread
 from urllib.parse import parse_qs, urlsplit
 
+from store_metrics import Metrics
+
 
 class ApiError(Exception):
     def __init__(self, status, code, message):
@@ -99,7 +101,7 @@ class KeyedRoute:
         return self.handle(query, body, request_key(keys[0]))
 
 
-def handler_for(routes):
+def handler_for(routes, metrics=None):
     class Handler(BaseHTTPRequestHandler):
         timeout = 5
 
@@ -135,6 +137,17 @@ def handler_for(routes):
             return route(query, body)
 
         def respond(self):
+            if metrics is None:
+                self.reply()
+                return
+            with metrics.request(self.command, self.path) as event:
+                status = self.reply()
+                if status is None:
+                    event.outcome = "write_error"
+                else:
+                    event.response(status)
+
+        def reply(self):
             try:
                 status, result = self.dispatch()
             except ApiError as exc:
@@ -166,24 +179,25 @@ def handler_for(routes):
                 self.end_headers()
                 self.wfile.write(payload)
             except (BrokenPipeError, ConnectionResetError, TimeoutError):
-                pass
+                return None
+            return status
 
         do_GET = do_POST = respond
 
     return Handler
 
 
-def management_routes(service, ready):
+def management_routes(service, ready, metrics=None):
     def readiness(query, body):
         if not ready():
             return 503, {"status": "unavailable"}
         return 200, {"status": "ready"}
 
-    info = f'# TYPE store_service_info gauge\nstore_service_info{{service="{service}"}} 1\n'.encode()
+    metrics = metrics or Metrics(service)
     return {
         ("GET", "/healthz"): lambda q, b: (200, {"status": "alive"}),
         ("GET", "/readyz"): readiness,
-        ("GET", "/metrics"): lambda q, b: (200, info),
+        ("GET", "/metrics"): lambda q, b: (200, metrics.render()),
     }
 
 
@@ -193,8 +207,9 @@ class DrainingServer(ThreadingHTTPServer):
 
 
 def serve(service, routes, ready):
-    probes = management_routes(service, ready)
-    with DrainingServer(("", 8080), handler_for(routes)) as api, \
+    metrics = Metrics(service)
+    probes = management_routes(service, ready, metrics)
+    with DrainingServer(("", 8080), handler_for(routes, metrics)) as api, \
             ThreadingHTTPServer(("", 9090), handler_for(probes)) as admin:
         # shutdown must run on a different thread from serve_forever.
         def stop(signum, frame):

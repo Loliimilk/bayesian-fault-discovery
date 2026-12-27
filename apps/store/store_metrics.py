@@ -1,0 +1,141 @@
+"""Per-process Prometheus counters and cumulative histograms for store traffic."""
+from bisect import bisect_left
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
+import os
+from pathlib import Path
+from threading import Lock
+from time import perf_counter_ns, process_time
+
+
+SERVICES = ("gateway", "catalog", "inventory", "pricing", "order", "payment")
+OPERATIONS = {
+    ("GET", "/api/cities"): "cities",
+    ("GET", "/api/stores"): "stores",
+    ("GET", "/api/products"): "browse",
+    ("POST", "/api/orders"): "checkout",
+    ("POST", "/internal/availability"): "availability",
+    ("POST", "/internal/prices"): "prices",
+    ("POST", "/internal/quotes"): "quote",
+    ("POST", "/internal/authorizations"): "authorize",
+    ("GET", "/internal/authorizations"): "lookup",
+    **{("GET", path): "storefront" for path in ("/", "/styles.css", "/app.js", "/checkout.mjs")},
+}
+# Keep exact integer comparisons at the 500 ms and 5 s client thresholds.
+LIMITS_MS = (5, 10, 25, 50, 100, 150, 250, 400, 500, 800, 1000, 1500, 2000, 5000, 10000)
+LIMITS_NS = tuple(ms * 1_000_000 for ms in LIMITS_MS)
+BOUNDARIES = tuple(str(ms / 1000) for ms in LIMITS_MS) + ("+Inf",)
+_ACTIVE = ContextVar("store_request", default=None)
+
+
+def resident_bytes():
+    """Current Linux RSS. Do not substitute peak usage or report missing data as zero."""
+    try:
+        pages = int(Path("/proc/self/statm").read_text(encoding="ascii").split()[1])
+        return pages * os.sysconf("SC_PAGE_SIZE")
+    except (OSError, ValueError, IndexError, AttributeError):
+        return None
+
+
+@dataclass
+class Observation:
+    outcome: str = "error"
+
+    def response(self, status):
+        self.outcome = str(status) if type(status) is int and 100 <= status <= 599 else "other"
+
+
+class Distribution:
+    def __init__(self):
+        self.bins = [0] * len(BOUNDARIES)
+        self.total_ns = 0
+
+    def add(self, elapsed_ns):
+        self.bins[bisect_left(LIMITS_NS, elapsed_ns)] += 1
+        self.total_ns += elapsed_ns
+
+
+class Metrics:
+    def __init__(self, service):
+        if service not in SERVICES:
+            raise ValueError("Unsupported store service")
+        self.service = service
+        self.lock = Lock()
+        self.samples = {"http": {}, "dependency": {}}
+
+    @contextmanager
+    def request(self, method, path):
+        operation = OPERATIONS.get((method, path.partition("?")[0]), "unmatched")
+        token = _ACTIVE.set((self, operation))
+        try:
+            with self.measure("http", operation) as event:
+                yield event
+        finally:
+            _ACTIVE.reset(token)
+
+    @contextmanager
+    def measure(self, family, operation, protocol=None, target=None):
+        event = Observation()
+        start = perf_counter_ns()
+        try:
+            yield event
+        finally:
+            elapsed = perf_counter_ns() - start
+            key = (operation, event.outcome, protocol, target)
+            with self.lock:
+                rows = self.samples[family]
+                if key not in rows:
+                    rows[key] = Distribution()
+                rows[key].add(elapsed)
+
+    def render(self):
+        # Copy under the lock so a concurrent observation cannot split count and buckets.
+        with self.lock:
+            snapshot = {name: [(key, tuple(row.bins), row.total_ns) for key, row in sorted(rows.items())]
+                        for name, rows in self.samples.items()}
+        service = f'service="{self.service}"'
+        lines = ["# TYPE store_service_info gauge", f"store_service_info{{{service}}} 1",
+                 "# TYPE store_process_cpu_seconds_total counter",
+                 f"store_process_cpu_seconds_total{{{service}}} {process_time()}"]
+        rss = resident_bytes()
+        if rss is not None:
+            lines.extend(["# TYPE store_process_resident_memory_bytes gauge",
+                          f"store_process_resident_memory_bytes{{{service}}} {rss}"])
+        for family, rows in snapshot.items():
+            counter = f"store_{family}_requests_total"
+            histogram = f"store_{family}_request_duration_seconds"
+            counts = [f"# TYPE {counter} counter"]
+            durations = [f"# TYPE {histogram} histogram"]
+            for (operation, outcome, protocol, target), bins, total_ns in rows:
+                labels = f'{service},operation="{operation}",outcome="{outcome}"'
+                if protocol:
+                    labels += f',protocol="{protocol}",target="{target}"'
+                count = 0
+                for upper, size in zip(BOUNDARIES, bins):
+                    count += size
+                    durations.append(f'{histogram}_bucket{{{labels},le="{upper}"}} {count}')
+                counts.append(f"{counter}{{{labels}}} {count}")
+                durations.append(f"{histogram}_sum{{{labels}}} {total_ns / 1_000_000_000}")
+                durations.append(f"{histogram}_count{{{labels}}} {count}")
+            lines.extend(counts)
+            lines.extend(durations)
+        return ("\n".join(lines) + "\n").encode("ascii")
+
+
+@contextmanager
+def dependency(protocol, peer):
+    """Only business handlers establish a caller. Readiness and maintenance do not."""
+    active = _ACTIVE.get()
+    if active is None:
+        yield Observation()
+        return
+    metrics, operation = active
+    if protocol == "sql":
+        target = peer + "-db" if peer == metrics.service and peer in SERVICES[1:] else "other"
+    elif protocol == "http":
+        target = peer.lower() if peer.lower() in SERVICES else "other"
+    else:
+        raise ValueError("Unsupported dependency protocol")
+    with metrics.measure("dependency", operation, protocol, target) as event:
+        yield event

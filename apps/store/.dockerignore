@@ -12,6 +12,7 @@ seed/*
 !seed/manifest.json
 !migrate_inventory.py
 !http_service.py
+!store_metrics.py
 !inventory.py
 !migration.py
 !service_db.py

@@ -3,6 +3,7 @@ from http.client import HTTPConnection, HTTPException
 import json
 
 from http_service import ApiError, JsonPayload, unique_fields
+from store_metrics import dependency
 
 
 def unavailable(service):
@@ -10,6 +11,18 @@ def unavailable(service):
 
 
 def exchange(service, address, path, body=None, key=None, *, timeout=2, relay_limit=None):
+    with dependency("http", service) as event:
+        try:
+            status, data = _exchange(service, address, path, body, key, timeout, relay_limit)
+        except ApiError as exc:
+            if exc.status == 504:
+                event.outcome = "timeout"
+            raise
+        event.response(status)
+        return status, data
+
+
+def _exchange(service, address, path, body, key, timeout, relay_limit):
     connection = HTTPConnection(*address, timeout=timeout)
     try:
         headers = {} if key is None else {"Idempotency-Key": key}

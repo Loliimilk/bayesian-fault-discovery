@@ -45,7 +45,7 @@ def service_stack(owner, *, workspace=None):
             modules.extend(["storefront/index.html", "storefront/styles.css",
                             "storefront/app.js", "storefront/checkout.mjs"])
         for name in ("Dockerfile.service", ".dockerignore", "requirements.lock", "database.py",
-                     "fixtures.py", "migration.py", "service_db.py", "http_service.py",
+                     "fixtures.py", "migration.py", "service_db.py", "http_service.py", "store_metrics.py",
                      "cart.py", "downstream.py", "journal_audit.py", "recovery.py", *modules):
             shutil.copyfile(ROOT / "apps/store" / name, store / name)
         shutil.copytree(ROOT / "apps/store/seed", store / "seed")
