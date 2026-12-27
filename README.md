@@ -79,6 +79,9 @@ contract for both browse and checkout.
 [Target ranking](docs/target-ranking.md) computes directed betweenness
 from the reference or a verified control. The optional four-target filter
 keeps 87.5% of the centrality score. The main comparison keeps all eleven targets.
+The [delay space](docs/delay-space.md) contains 1,430 unique nonzero
+commands, or 170 with the reference filter. Both use the same eleven
+positions and a separate zero-delay control.
 
 ## Run the store
 
@@ -125,6 +128,8 @@ python -B tests/test_load_evidence.py -v
 python -B tests/test_topology_sources.py -v
 python -B tools/rank_targets.py reference
 python -B tests/test_centrality.py -v
+python -B tools/inspect_space.py
+python -B tests/test_fault_space.py -v
 python -B tests/test_bootstrap_kind.py -v
 python -B tests/test_kind_databases.py -v
 python -B tests/test_kind_store.py -v
