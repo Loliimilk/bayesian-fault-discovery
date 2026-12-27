@@ -81,12 +81,18 @@ python -B tests/test_reconciliation.py -v
 python -B tests/test_gateway.py -v
 python -B tests/test_stack.py -v
 python -B tests/test_trial_state.py -v
+python -B tests/test_compose.py -v
 ```
 
 Run `node --test tests/checkout.test.mjs` with Node.js 22 or later to
 check browser checkout logic without Docker or external packages.
 
-With Docker running, choose a disposable integration test.
+With Docker running, use the [full Compose check](docs/compose-check.md)
+for both customer paths and database access, or choose a focused test.
+
+```sh
+python -B tools/check_compose.py
+```
 
 | Command | What it checks |
 |---|---|

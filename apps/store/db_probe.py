@@ -1,5 +1,7 @@
 """Exercise the application roles inside a disposable Compose network."""
 import json
+import os
+from pathlib import Path
 import sys
 
 import psycopg
@@ -7,7 +9,7 @@ import psycopg
 from database import connect
 
 
-def check_instance(connection, name):
+def check_instance(connection, name, versions):
     identity = connection.execute("""
         SELECT current_database(), current_user, pg_get_userbyid(d.datdba),
                r.rolsuper OR r.rolcreatedb OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls OR
@@ -20,17 +22,22 @@ def check_instance(connection, name):
     """).fetchone()
     if identity != (name, name + "_app", name + "_owner", False):
         raise SystemExit(f"Unexpected role, database or privileges for {name}")
-    rows = connection.execute("SELECT version, instance_id FROM public.schema_migrations").fetchall()
-    if len(rows) != 1 or rows[0][0] != 1:
+    rows = connection.execute("SELECT version, instance_id FROM public.schema_migrations ORDER BY version").fetchall()
+    if [row[0] for row in rows] != versions:
         raise SystemExit(f"Unexpected migration state for {name}")
     return str(rows[0][1])
 
 
-def probe(targets):
+def probe(targets, service=None):
+    if service is not None:
+        if (service not in targets or os.environ.get("PGHOST") != targets[service]
+                or os.environ.get("PGDATABASE") != service
+                or {p.name for p in Path("/run/secrets").iterdir()} != {service + "_app"}):
+            raise SystemExit("Unexpected database binding or secret mount")
     instances = {}
-    denied = 0
+    denied = []
     for db, host in targets.items():
-        for owner in targets:
+        for owner in (targets if service is None else [service]):
             user = owner + "_app"
             try:
                 connection = connect(
@@ -42,14 +49,14 @@ def probe(targets):
                 rejected = exc.sqlstate == "28P01" or f'password authentication failed for user "{user}"' in str(exc)
                 if db == owner or not rejected:
                     raise SystemExit(f"Connection error for {user} at {host}") from None
-                denied += 1
+                denied.append(db)
                 continue
             with connection:
                 if db != owner:
                     raise SystemExit(f"Unexpected cross-service access for {user} at {host}")
-                instances[db] = check_instance(connection, db)
-    return {"instances": instances, "denied": denied}
+                instances[db] = check_instance(connection, db, [1] if service is None else [1, 2])
+    return {"instances": instances, "denied": len(denied), "rejected_databases": denied}
 
 
 if __name__ == "__main__":
-    print(json.dumps(probe(json.load(sys.stdin))))
+    print(json.dumps(probe(json.load(sys.stdin), *sys.argv[1:])))
