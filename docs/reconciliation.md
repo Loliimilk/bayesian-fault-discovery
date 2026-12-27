@@ -84,6 +84,8 @@ Two equal observations help detect changes during the audit. They
 are not an atomic snapshot across databases. The caller must prevent
 new writes and retain the original client events. The audit covers the
 entire isolated stack and is not scoped to a run ID.
+[Trial maintenance](trial-state.md) uses the same summary functions under
+table locks and requires each stored key to belong to the current trial.
 
 ## Reproduce the checks
 

@@ -1,5 +1,5 @@
 """Run a store service and its dependencies in a disposable project."""
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 import secrets
 import shutil
@@ -14,13 +14,15 @@ from apps.store import fixtures
 
 
 @contextmanager
-def service_stack(owner):
+def service_stack(owner, *, workspace=None):
     gateway = owner == "gateway"
     if not gateway and owner not in ("inventory", "pricing", "catalog", "payment", "order"):
         raise ValueError("Unsupported service")
     project = "bfdcheck" + secrets.token_hex(8)
     print("Disposable project", project, flush=True)
-    with tempfile.TemporaryDirectory(prefix=project) as tmp:
+    if workspace is not None:
+        workspace.mkdir(mode=0o700, exist_ok=False)
+    with (tempfile.TemporaryDirectory(prefix=project) if workspace is None else nullcontext(workspace)) as tmp:
         folder = Path(tmp)
         dependencies = {
             "gateway": ("inventory", "pricing", "catalog", "payment", "order"),
@@ -48,7 +50,8 @@ def service_stack(owner):
             shutil.copyfile(ROOT / "apps/store" / name, store / name)
         shutil.copytree(ROOT / "apps/store/seed", store / "seed")
 
-        with disposable_stack(folder, project, owners, gateway=gateway) as (docker, compose):
+        with disposable_stack(folder, project, owners, gateway=gateway,
+                              retain_on_error=workspace is not None) as (docker, compose):
             def run(*args, stdin=None):
                 return docker(*compose, *args, stdin=stdin)
 
@@ -60,6 +63,8 @@ def service_stack(owner):
             require(set(running) == expected_services, "Unexpected running services")
             yield run, dependencies
             run("logs", "--no-color")
+    if workspace is not None:
+        shutil.rmtree(workspace)
 
 
 def check_service(owner, expected, checks):

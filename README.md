@@ -42,8 +42,10 @@ can recover a lost payment reply and detect unmatched authorizations.
 IPv4 loopback. The complete service graph runs locally in Compose.
 The [Circuit Harbor storefront](docs/storefront.md) uses the same Gateway
 for city selection, browsing and simulated checkout. An interrupted
-order keeps its original request key across reloads. Experiment
-infrastructure and the optimizer are still to come.
+order keeps its original request key across reloads.
+[Trial maintenance](docs/trial-state.md) restores a verified dataset
+between runs in a dedicated Compose project. Experiment scheduling
+and the optimizer are still to come.
 
 ## Run the store
 
@@ -78,6 +80,7 @@ python -B tests/test_order.py -v
 python -B tests/test_reconciliation.py -v
 python -B tests/test_gateway.py -v
 python -B tests/test_stack.py -v
+python -B tests/test_trial_state.py -v
 ```
 
 Run `node --test tests/checkout.test.mjs` with Node.js 22 or later to
@@ -95,6 +98,7 @@ With Docker running, choose a disposable integration test.
 | `python -B tools/check_order.py` | Checkout, duplicate requests, lost payment replies and dependency recovery |
 | `python -B tools/check_reconciliation.py` | Lost replies, late commits, idempotent recovery and unmatched authorizations |
 | `python -B tools/check_gateway.py` | Storefront files, public API, private routes, checkout replay and recovery after a Pricing outage |
+| `python -B tools/check_trial_state.py` | Drain, export, refill, restore and verify the same five databases twice |
 
 See the [development guide](docs/setup.md) for the optional container
 check and local test commands. Before contributing, review the

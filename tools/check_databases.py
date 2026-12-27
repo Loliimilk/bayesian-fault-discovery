@@ -77,7 +77,7 @@ def check_database_layout(config, project, folder, *, gateway):
 
 
 @contextmanager
-def disposable_stack(folder, project, owners=(), *, gateway=False):
+def disposable_stack(folder, project, owners=(), *, gateway=False, retain_on_error=False):
     private = folder / "secrets"
     provision(private)
     values = {name: (private / name).read_bytes().strip() for name in FILES}
@@ -134,15 +134,25 @@ def disposable_stack(folder, project, owners=(), *, gateway=False):
     tags = [f"{project}-{service}:latest" for service in extra]
     for tag in tags:
         require(not docker("image", "ls", "-q", tag).strip(), "Unexpected existing project image")
-    try:
-        yield docker, compose
-    finally:
+
+    def remove():
         docker(*compose, "down", "--volumes")
         for tag in tags:
             if docker("image", "ls", "-q", tag).strip():
                 docker("image", "rm", tag)
         check_absent()
         print("Removed only the disposable containers, network and volumes.")
+
+    try:
+        yield docker, compose
+    except BaseException:
+        if retain_on_error:
+            print("Inspection required. Keeping project", project, "and workspace", folder)
+        else:
+            remove()
+        raise
+    else:
+        remove()
 
 
 def exercise(folder, project, image):

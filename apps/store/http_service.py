@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import re
+import signal
 import sys
 from threading import Thread
 from urllib.parse import parse_qs, urlsplit
@@ -186,10 +187,20 @@ def management_routes(service, ready):
     }
 
 
+class DrainingServer(ThreadingHTTPServer):
+    # server_close joins accepted API requests, including slow downstream calls.
+    daemon_threads = False
+
+
 def serve(service, routes, ready):
     probes = management_routes(service, ready)
-    with ThreadingHTTPServer(("", 8080), handler_for(routes)) as api, \
+    with DrainingServer(("", 8080), handler_for(routes)) as api, \
             ThreadingHTTPServer(("", 9090), handler_for(probes)) as admin:
+        # shutdown must run on a different thread from serve_forever.
+        def stop(signum, frame):
+            Thread(target=api.shutdown, daemon=True).start()
+
+        signal.signal(signal.SIGTERM, stop)
         Thread(target=admin.serve_forever, daemon=True).start()
         try:
             api.serve_forever()
