@@ -1,7 +1,7 @@
 # Five PostgreSQL instances in Kind
 
 Use this stage on an idle, single-node [Kind lab](kind.md) before deploying
-the store. Each owner in the [target registry](../contracts/targets.json)
+the [store services](kind-store.md). Each owner in the [target registry](../contracts/targets.json)
 has one StatefulSet, one headless Service and its own retained volume claim.
 A database pod replacement is an explicit acceptance check. No command
 here deletes a claim, resets data or upgrades an existing schema.

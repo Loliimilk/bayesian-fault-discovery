@@ -11,19 +11,27 @@ from kind_postgres import HOSTS, credentials, initializer, job, preview, service
 from local_env import ROOT
 
 
-def build(lab):
+def clean_revision():
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
     revision = git("rev-parse", "HEAD")
     require(re.fullmatch("[0-9a-f]{40}", revision) and not git("status", "--porcelain", "--untracked-files=all"),
             "Build from a clean Git checkout")
-    image = "bfd-db-tools:" + revision
+    return revision
+
+
+def load_image(lab, target, image):
     subprocess.run(["docker", "--context", lab.context, "build", "--platform", "linux/amd64",
-                    "--target", "kind-db", "-f", "Dockerfile.service", "-t", image, "."],
+                    "--target", target, "-f", "Dockerfile.service", "-t", image, "."],
                    cwd=ROOT / "apps/store", timeout=600, check=True)
     lab.run("status")
     subprocess.run([*lab.kind, "load", "docker-image", image, "--name", NAME], timeout=300, check=True)
+
+
+def build(lab):
+    image = "bfd-db-tools:" + clean_revision()
+    load_image(lab, "kind-db", image)
     return image
 
 

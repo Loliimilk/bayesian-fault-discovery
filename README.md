@@ -52,8 +52,9 @@ clients, host resources, Docker and an existing single-node cluster.
 The [Kind bootstrap](docs/kind.md) provisions a single control plane
 and a private kubeconfig. The [Kind database installer](docs/kind-databases.md)
 targets the empty `bfd-store` namespace. It checks all five database
-roles and can replace one pod to verify persistence. The HTTP services
-still run in Compose.
+roles and can replace one pod to verify persistence. The
+[Kind store installer](docs/kind-store.md) adds six HTTP services and
+records all 11 targets. Its checkout check uses a temporary Gateway port.
 
 ## Run the store
 
@@ -95,6 +96,7 @@ python -B tests/test_toolchain.py -v
 python -B tests/test_platform.py -v
 python -B tests/test_bootstrap_kind.py -v
 python -B tests/test_kind_databases.py -v
+python -B tests/test_kind_store.py -v
 ```
 
 Run `node --test tests/checkout.test.mjs` with Node.js 22 or later to

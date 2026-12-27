@@ -54,8 +54,10 @@ def access(stack, phase):
 
 
 class Client:
-    def __init__(self, stack):
-        host, port = stack.run("port", "gateway", "8080").decode().strip().split(":")
+    def __init__(self, stack, *, binding=None):
+        if binding is None:
+            binding = stack.run("port", "gateway", "8080").decode().strip()
+        host, port = binding.split(":")
         require(host == "127.0.0.1" and 0 < int(port) <= 65535, "Unexpected Gateway port")
         self.address = host, int(port)
         self.directory = stack.directory
