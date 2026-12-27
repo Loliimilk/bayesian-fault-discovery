@@ -31,6 +31,7 @@ def clock(label, remote):
     if not bound <= CLOCK_LIMIT:
         raise CheckError(f"{label} clock bound {bound:.3f}s exceeds {CLOCK_LIMIT:g}s or call was too slow")
     print(f"{label} clock difference bounded by {bound:.3f}s")
+    return value
 
 
 def windows(script):
@@ -155,12 +156,19 @@ def check_cluster(p, config):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="mode", required=True)
+    modes.add_parser("ready", help="Check an idle store and its monitor without starting a trial").add_argument(
+        "--context", required=True, help="Expected active local Docker context")
     modes.add_parser("tools")
     modes.add_parser("host")
     modes.add_parser("engine").add_argument("--context", required=True)
     modes.add_parser("cluster").add_argument("--kubeconfig", required=True, type=Path)
     args = parser.parse_args()
     try:
+        if args.mode == "ready":
+            from check_readiness import preflight
+            preflight(args.context)
+            print("Store readiness check passed")
+            return 0
         architecture()
         p = pins()
         if args.mode == "tools":
@@ -171,7 +179,7 @@ def main():
             check_engine(p, args.context)
         else:
             check_cluster(p, args.kubeconfig)
-    except (CheckError, OSError, ValueError, KeyError, TypeError) as exc:
+    except (CheckError, OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
         print("Check failed.", exc if isinstance(exc, CheckError) else "Unavailable or malformed platform data")
         return 1
     print(args.mode, "check passed")

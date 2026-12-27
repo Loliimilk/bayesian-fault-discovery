@@ -127,7 +127,7 @@ class Lab:
 
 
 @contextmanager
-def locked_lab(context, *, check_resources):
+def locked_lab(context, *, check_resources, existing_only=False):
     architecture()
     import fcntl
 
@@ -138,13 +138,18 @@ def locked_lab(context, *, check_resources):
     check_engine(p, context)
     require(not os.environ.get("KIND_EXPERIMENTAL_DOCKER_NETWORK"), "Unexpected Kind network override")
     os.umask(0o077)
-    STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    lock_path = STATE / "bootstrap.lock"
+    if existing_only:
+        require(STATE.is_dir() and lock_path.is_file() and not lock_path.is_symlink(),
+                "Missing or linked lock for an existing lab")
+    else:
+        STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
     require(STATE.resolve() == STATE and STATE.stat().st_uid == os.getuid()
             and not STATE.stat().st_mode & 0o077, "Expected a private Linux state directory")
     lab = Lab(context, p)
     os.environ.update(DOCKER_CONTEXT=context, KIND_EXPERIMENTAL_PROVIDER="docker",
                       KUBECONFIG=str(lab.config))
-    with (STATE / "bootstrap.lock").open("a") as lock:
+    with lock_path.open("r" if existing_only else "a") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:

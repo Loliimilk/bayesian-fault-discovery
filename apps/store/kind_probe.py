@@ -37,8 +37,8 @@ def inspect(db, owner, expected):
     if dict(tables) != dict.fromkeys([*expected, "schema_migrations"], owner + "_owner"):
         raise ValueError("Unexpected tables or ownership")
     for name, rows in expected.items():
-        query = sql.SQL("SELECT to_jsonb(t) FROM public.{} t").format(sql.Identifier(name))
-        if canonical(row[0] for row in db.execute(query)) != canonical(rows):
+        query = sql.SQL("SELECT to_jsonb(t) FROM public.{} t LIMIT %s").format(sql.Identifier(name))
+        if canonical(row[0] for row in db.execute(query, (len(rows) + 1,))) != canonical(rows):
             raise ValueError("Unexpected initial rows")
     history = db.execute("SELECT version, instance_id::text FROM public.schema_migrations").fetchall()
     if sorted(v for v, _ in history) != [1, 2]:
@@ -47,11 +47,30 @@ def inspect(db, owner, expected):
             "rows": {name: len(rows) for name, rows in expected.items()}}
 
 
+def baseline_check(owner, expected):
+    from database import connect
+
+    with connect(host=os.environ["PGHOST"], database=owner, user=owner + "_app",
+                 password_file=f"/run/secrets/{owner}_app") as db:
+        db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        db.execute("SET LOCAL statement_timeout = '3s'")
+        result = inspect(db, owner, expected)
+        result["epoch"] = db.execute("SELECT extract(epoch FROM clock_timestamp())::float8").fetchone()[0]
+        return result
+
+
 def main():
+    owner = os.environ["PGDATABASE"]
+    if sys.argv[1:] == ["--baseline"]:
+        try:
+            print(json.dumps(baseline_check(owner, json.load(sys.stdin))))
+        except ValueError as exc:
+            print(json.dumps({"error": str(exc)}))
+        return
+
     from database import connect
     from db_probe import probe
 
-    owner = os.environ["PGDATABASE"]
     targets = json.loads(sys.argv[1])
     access = probe(targets, owner)
     with connect(host=targets[owner], database=owner, user=owner + "_app",

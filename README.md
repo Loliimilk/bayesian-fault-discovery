@@ -58,7 +58,9 @@ records all 11 targets. Its checkout check uses a temporary Gateway port.
 All six services expose [request, dependency and process metrics](docs/metrics.md)
 on their management listeners. The [Prometheus collector](docs/telemetry.md)
 checks one minute of service scrapes, SQL readiness and resource samples
-for all 11 store pods in Kind.
+for all 11 store pods in Kind. Run the [readiness check](docs/readiness.md)
+on an idle, initialized lab before starting a trial. It verifies the
+baseline without placing a test order.
 
 ## Run the store
 
@@ -98,6 +100,7 @@ python -B tests/test_compose.py -v
 python -B tests/test_footprint.py -v
 python -B tests/test_toolchain.py -v
 python -B tests/test_platform.py -v
+python -B tests/test_readiness.py -v
 python -B tests/test_bootstrap_kind.py -v
 python -B tests/test_kind_databases.py -v
 python -B tests/test_kind_store.py -v

@@ -89,4 +89,5 @@ configuration for a loopback HTTPS endpoint, embedded CA and client
 credentials, and no configured proxy. It then reads the API version and
 node list. Expect Kubernetes and kubelet v1.37.0, one Ready linux/amd64
 node named `bfd-lab-control-plane`, no pending deletion and no cordon.
-This checks node status only. Workload readiness needs separate tests.
+This checks node status only. For workload readiness, run the
+[full admission check](readiness.md) after installing the store and Prometheus.
