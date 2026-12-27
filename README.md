@@ -47,6 +47,10 @@ order keeps its original request key across reloads.
 between runs in a dedicated Compose project. Experiment scheduling
 and the optimizer are still to come.
 
+The [Kubernetes prerequisites](docs/platform.md) cover pinned Linux
+clients, host resources, Docker and an existing single-node cluster.
+The checks never create a cluster.
+
 ## Run the store
 
 With a Linux amd64 Docker engine and a recent Compose plugin, run these
@@ -83,6 +87,8 @@ python -B tests/test_stack.py -v
 python -B tests/test_trial_state.py -v
 python -B tests/test_compose.py -v
 python -B tests/test_footprint.py -v
+python -B tests/test_toolchain.py -v
+python -B tests/test_platform.py -v
 ```
 
 Run `node --test tests/checkout.test.mjs` with Node.js 22 or later to
