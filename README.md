@@ -76,6 +76,9 @@ journals. Replay checks the files and recomputes both client scores.
 The [dependency graph](docs/dependency-graph.md) can then be frozen
 offline if the configured endpoints and observed calls match the
 contract for both browse and checkout.
+[Target ranking](docs/target-ranking.md) computes directed betweenness
+from the reference or a verified control. The optional four-target filter
+keeps 87.5% of the centrality score. The main comparison keeps all eleven targets.
 
 ## Run the store
 
@@ -120,6 +123,8 @@ python -B tests/test_record_run.py -v
 python -B tests/test_kind_load.py -v
 python -B tests/test_load_evidence.py -v
 python -B tests/test_topology_sources.py -v
+python -B tools/rank_targets.py reference
+python -B tests/test_centrality.py -v
 python -B tests/test_bootstrap_kind.py -v
 python -B tests/test_kind_databases.py -v
 python -B tests/test_kind_store.py -v
