@@ -102,3 +102,5 @@ from 20 s inclusive to 60 s exclusive after setup. Expect 320 per stream
 inside the window. The drain count includes terminals at or after the
 90-second stream boundary. Counts alone cannot establish exact spacing,
 clock accuracy, request success, service recovery or trial validity.
+For slot reconciliation and outcome classification, see the
+[client capture checks](client-capture.md).

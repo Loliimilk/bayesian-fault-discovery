@@ -68,6 +68,8 @@ requests. Submission requires explicit confirmation and writes test orders.
 The [client scorer](docs/client-scoring.md) evaluates each operation
 separately and reports the larger deviation when both scores are available.
 Its worked example runs offline with classified outcomes.
+The [capture reader](docs/client-capture.md) checks both k6 streams
+against one observation window before computing those scores.
 
 ## Run the store
 
@@ -117,7 +119,7 @@ python -B tests/test_store_metrics.py -v
 python -B tests/test_telemetry.py -v
 ```
 
-Run the [client scoring tests](docs/client-scoring.md#run-the-tests)
+Run the [capture and scoring tests](docs/client-capture.md#offline-tests)
 separately with the optimizer source directory on the Python path.
 
 Run `node --test tests/checkout.test.mjs` with Node.js 22 or later to

@@ -44,7 +44,7 @@ schedule coverage. Set `issue=None` only after those checks pass, including
 an explanation for any missing starts. Otherwise pass a reason such as
 `"unexplained_gap"`. Pass `None` for a completely missing operation.
 The [k6 accounting check](load.md) alone cannot establish these conditions.
-This module does not parse raw k6 files.
+Use the [capture reader](client-capture.md) to check raw k6 files.
 
 ## Interpreting the result
 
