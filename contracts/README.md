@@ -101,6 +101,10 @@ failure. The same key replays the stored response. Without this marker
 either status leaves the outcome uncertain, including for older records.
 A client timeout without a response has no HTTP status or server error body.
 
+The [trial manifest](run.schema.json) fixes the target order, stream
+definitions, reference graph and input digests for a planned run. See
+[trial evidence](../docs/trial-evidence.md) for recording and verification.
+
 The [expected graph](../tests/fixtures/store-11-v1.graph.json) is a test
 fixture. Its pairs point from caller to dependency. Browse covers six
 edges and checkout covers eight. Two SQL edges overlap, leaving twelve

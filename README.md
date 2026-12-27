@@ -60,7 +60,9 @@ on their management listeners. The [Prometheus collector](docs/telemetry.md)
 checks one minute of service scrapes, SQL readiness and resource samples
 for all 11 store pods in Kind. Run the [readiness check](docs/readiness.md)
 on an idle, initialized lab before starting a trial. It verifies the
-baseline without placing a test order.
+baseline without placing a test order. The [trial recorder](docs/trial-evidence.md)
+freezes the planned inputs and records a separate, one-time readiness
+decision. Preparing a record produces no traffic or fault measurements.
 
 ## Run the store
 
@@ -101,6 +103,7 @@ python -B tests/test_footprint.py -v
 python -B tests/test_toolchain.py -v
 python -B tests/test_platform.py -v
 python -B tests/test_readiness.py -v
+python -B tests/test_record_run.py -v
 python -B tests/test_bootstrap_kind.py -v
 python -B tests/test_kind_databases.py -v
 python -B tests/test_kind_store.py -v

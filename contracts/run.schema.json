@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Store trial inputs, version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "created_utc",
+    "profile",
+    "seed",
+    "source",
+    "python",
+    "configured",
+    "target_order",
+    "delays_ms",
+    "streams",
+    "graph",
+    "snapshot_sha256",
+    "inputs_sha256",
+    "scenario_sha256",
+    "manifest_sha256"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "run_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "created_utc": {"type": "string", "format": "date-time", "pattern": "Z$"},
+    "profile": {"const": "store-11-v1"},
+    "seed": {"type": "integer", "minimum": 0, "maximum": 4294967295},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commit", "tree", "dirty"],
+      "properties": {
+        "commit": {"type": "string", "pattern": "^[a-f0-9]{40}([a-f0-9]{24})?$"},
+        "tree": {"type": "string", "pattern": "^[a-f0-9]{40}([a-f0-9]{24})?$"},
+        "dirty": {"const": false}
+      }
+    },
+    "python": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
+    "configured": {
+      "const": {
+        "docker_engine": "29.9.2",
+        "kind": "v0.33.0",
+        "kubernetes": "v1.37.0",
+        "kubectl": "v1.37.0",
+        "helm": "v4.3.2",
+        "node_image": "kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5",
+        "postgres_image": "postgres:16-alpine@sha256:9d9e487c1bd6413c52ccb3c02f46c8e37fa1e1d1a32a84519eb4e68d0ad1da30",
+        "prometheus_image": "prom/prometheus:v3.13.7@sha256:51c6c8c4b7866c76507995b1a16559e32ea8e96a75f77aba60d681ff40a973b9",
+        "base_image": "python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b"
+      }
+    },
+    "target_order": {
+      "const": [
+        "gateway",
+        "catalog",
+        "inventory",
+        "pricing",
+        "order",
+        "payment",
+        "catalog-db",
+        "inventory-db",
+        "pricing-db",
+        "order-db",
+        "payment-db"
+      ]
+    },
+    "delays_ms": {
+      "type": "array",
+      "minItems": 11,
+      "maxItems": 11,
+      "items": {"enum": [0, 50, 150, 400, 800, 1500]},
+      "contains": {"type": "integer", "minimum": 1},
+      "minContains": 0,
+      "maxContains": 2
+    },
+    "streams": {
+      "const": [
+        {
+          "id": "browse",
+          "method": "GET",
+          "path": "/api/products?city_id=seattle",
+          "status": 200,
+          "body": null,
+          "starts_per_second": 8,
+          "duration_s": 90,
+          "timeout_ms": 5000,
+          "redirects": 0,
+          "retries": 0,
+          "sha256": "cb6a16aef6576dd9425d3cda8df45d471b8201f1af427883361d15a7e5de3a07"
+        },
+        {
+          "id": "checkout",
+          "method": "POST",
+          "path": "/api/orders",
+          "status": 201,
+          "body": {"city_id": "seattle", "items": [{"product_id": "summit-x", "quantity": 1}]},
+          "starts_per_second": 8,
+          "duration_s": 90,
+          "timeout_ms": 5000,
+          "redirects": 0,
+          "retries": 0,
+          "sha256": "998aba7d090bc934a3ec1e9c6132348e69a87abed2c40501a066ab837627b73e"
+        }
+      ]
+    },
+    "graph": {
+      "const": {
+        "source": "reference",
+        "path": "tests/fixtures/store-11-v1.graph.json",
+        "sha256": "f0caedbe610116675b251072314478c7109a2794cff00d2a455cdaa3706dcb96"
+      }
+    },
+    "snapshot_sha256": {"const": "290d7f60f0ffb2c64190f5a030a1e72b0c7168adc7971992237a2def0cb8f8d7"},
+    "inputs_sha256": {
+      "const": {
+        "contracts/targets.json": "67835dca29e565584b3999fc020bc54b9ce2df0143920bf9f0c66f5bc206f0e7",
+        "contracts/http.json": "109e6ea77b541f4fbe9dde9906dd406f5febb8293ec206aa2bb59f7864ac2e7c",
+        "tests/fixtures/store-11-v1.graph.json": "f0caedbe610116675b251072314478c7109a2794cff00d2a455cdaa3706dcb96",
+        "apps/store/seed/catalog.json": "4cbc13e4f98074aae25f2c3fec0263b446ad4598ede21a6cf67dfd7a58ebc361",
+        "apps/store/seed/inventory.json": "ec8be65cd199adf3a9143fb945d234e9342f4dc6a23be80a7ec2a3969dc03e66",
+        "apps/store/seed/pricing.json": "5cbf533b54e80bb9d9fa68f10b546008fe35c5df88c51a76217db4520cacd8fc",
+        "apps/store/seed/manifest.json": "5a946e242d5115b0ba69a2ea8bf1d89d1702b669a35290ea168e8697822f1fd6",
+        "apps/store/requirements.lock": "eaa09291efaec25063b1ad2914c0102f4e4b8fde5c3997cac6cfb02f57373f01",
+        "apps/store/Dockerfile.service": "da492bc4018ccba2c4dc3d510698dc71eb9af2b19c166f47538c99ef31d40ce1",
+        "infra/kind/cluster.yaml": "8446c9e19b650e45b14d2303396c63e638e69b6ea967f96e12a88cc366ecbcce",
+        "ops/versions.env": "c023a5bf9da1cac3a21147d0142c7d2fe506b0beb4b2d33c5df9447984826305",
+        "compose.yaml": "1f19fa05c7e15ea66e6cffe34138da91105fa24b53e69702dd8ae193e49fcdb1",
+        "tools/prometheus_config.py": "57549c3d90eeebe81126069d3f962bba85d94cc8770ebab913ea6b8b51fc86f2",
+        "docs/design.md": "bc30c57450d8db9113cad9d9f243daf698ebbc2273f67347014d24cd23579feb"
+      }
+    },
+    "scenario_sha256": {"$ref": "#/$defs/digest"},
+    "manifest_sha256": {"$ref": "#/$defs/digest"}
+  },
+  "$defs": {"digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}
+}
