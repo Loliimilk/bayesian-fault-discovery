@@ -82,6 +82,7 @@ python -B tests/test_gateway.py -v
 python -B tests/test_stack.py -v
 python -B tests/test_trial_state.py -v
 python -B tests/test_compose.py -v
+python -B tests/test_footprint.py -v
 ```
 
 Run `node --test tests/checkout.test.mjs` with Node.js 22 or later to
@@ -105,6 +106,10 @@ python -B tools/check_compose.py
 | `python -B tools/check_reconciliation.py` | Lost replies, late commits, idempotent recovery and unmatched authorizations |
 | `python -B tools/check_gateway.py` | Storefront files, public API, private routes, checkout replay and recovery after a Pricing outage |
 | `python -B tools/check_trial_state.py` | Drain, export, refill, restore and verify the same five databases twice |
+
+To measure the local store, see the [resource check](docs/footprint.md).
+It records host and engine headroom separately from the 11 store targets.
+The first recorded check stopped on low host memory after teardown.
 
 See the [development guide](docs/setup.md) for the optional container
 check and local test commands. Before contributing, review the
