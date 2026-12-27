@@ -37,6 +37,10 @@ def check_idle(lab):
                        for c in status.get("conditions", []))
         require(complete and not status.get("active") and not status.get("terminating"),
                 "Active or pending Job: " + job["metadata"]["name"])
+    check_no_chaos(lab)
+
+
+def check_no_chaos(lab):
     # The cluster can be qualified before Chaos Mesh is installed. A failed
     # discovery call must never be treated as an empty resource list.
     crds = json.loads(lab.kube("get", "crds", "-o", "json"))["items"]
@@ -197,6 +201,7 @@ def verify_store(store):
     require(abs(time.time() - wall - elapsed) <= 0.25, "Wall clock changed during preflight")
     require(time.monotonic() - inspected <= 3 * INTERVAL, "Telemetry expired during final checks")
     print(f"Verified 11 stable targets, five initial datasets and {count} telemetry series")
+    return before
 
 
 def preflight(context):

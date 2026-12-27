@@ -87,6 +87,8 @@ class LoadTests(unittest.TestCase):
         self.start_patch(patch.object(load, "locked_lab", return_value=nullcontext(lab)))
         self.start_patch(patch.object(load, "Store"))
         self.ready = self.start_patch(patch.object(load, "verify_store"))
+        self.ready.return_value = dict.fromkeys(("node", "engine", "targets", "bindings", "monitor"), {})
+        self.collect = self.start_patch(patch.object(load.load_evidence, "collect"))
         self.verify = self.start_patch(patch.object(rr, "verify"))
         self.source = self.start_patch(patch.object(rr, "source", return_value=self.plan["source"]))
         self.render = self.start_patch(patch.object(load, "render",
@@ -119,6 +121,8 @@ class LoadTests(unittest.TestCase):
             load.submit(self.run_id, "default")
         self.verify.assert_called_once_with(self.run_id, "head")
         self.ready.assert_called_once()
+        self.collect.assert_called_once_with(load.Store.return_value, self.ready.return_value,
+                                             self.plan, "head", self.docs, self.folder)
         self.assertEqual(self.create.call_count, 4)
         self.assertTrue((self.folder / "Job.json").is_file())
 
@@ -130,6 +134,7 @@ class LoadTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             load.submit(self.run_id, "default")
         self.create.assert_called_once()
+        self.collect.assert_not_called()
 
 
 class AccountingTests(unittest.TestCase):

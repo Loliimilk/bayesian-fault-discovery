@@ -65,15 +65,14 @@ python3 -B tools/kind_load.py submit "$RUN_ID" --context default --confirm creat
 Submission checks the source, repeats readiness and rechecks the archive.
 It records intent under `runs/load/<run_id>/` before creating a namespace
 named `bfd-load-<run_id>`, an immutable ConfigMap, a 256 MiB claim and
-the Job. The command returns after creation. Inspect the Job and its Pods
-separately. The Job has no retries and a 240-second deadline. Kubernetes
-can still start a replacement Pod. Reject multiple executions.
+the Job. Keep the command running through observation, export and
+[archive verification](control-evidence.md). The Job has no retries and
+a 240-second deadline. The observer rejects replacement generators.
 
 If creation fails or the response is lost, inspect the recorded identities
 and live resources. Preserve partial output. Never resubmit the same ID.
-No automatic deletion or export runs here. Retain the namespace and claim
-until the files have been copied and verified. Restore the initial data
-before another control.
+No automatic deletion runs here. Retain the namespace, Job and claim.
+Check the archived files and restore the initial data before another control.
 
 ## Inspect the three outputs
 
@@ -85,10 +84,10 @@ The Pod UID identifies the capture. The claim holds files in its root.
 | `.metrics.jsonl` | Raw k6 samples with run and capture tags |
 | `.summary.json` | Counts for each stream and the manifest digest |
 
-After copying all three files into one directory, use the matching manifest.
+For a separate count check, use the three exported files and matching manifest.
 
 ```sh
-python3 -B tools/check_load.py "runs/trials/$RUN_ID/run.json" "$CAPTURE_ID.summary.json"
+python3 -B tools/check_load.py "runs/trials/$RUN_ID/run.json" "runs/load/$RUN_ID/$CAPTURE_ID.summary.json"
 ```
 
 The checker reconciles each stream's events, counters and summary. Require

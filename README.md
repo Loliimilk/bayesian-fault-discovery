@@ -70,6 +70,9 @@ separately and reports the larger deviation when both scores are available.
 Its worked example runs offline with classified outcomes.
 The [capture reader](docs/client-capture.md) checks both k6 streams
 against one observation window before computing those scores.
+The [control archive](docs/control-evidence.md) binds these observations
+to the generator, target pods, resource samples and Order and Payment
+journals. Replay checks the files and recomputes both client scores.
 
 ## Run the store
 
@@ -112,6 +115,7 @@ python -B tests/test_platform.py -v
 python -B tests/test_readiness.py -v
 python -B tests/test_record_run.py -v
 python -B tests/test_kind_load.py -v
+python -B tests/test_load_evidence.py -v
 python -B tests/test_bootstrap_kind.py -v
 python -B tests/test_kind_databases.py -v
 python -B tests/test_kind_store.py -v

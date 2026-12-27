@@ -1,4 +1,4 @@
-"""Preview or submit one no-fault k6 Job for an admitted store trial."""
+"""Preview, observe or replay one no-fault k6 Job for an admitted store trial."""
 import argparse
 from hashlib import sha256
 import json
@@ -7,6 +7,7 @@ import subprocess
 from bootstrap_kind import CONTEXT, CheckError, locked_lab, require
 from check_readiness import verify_store
 from kind_store import Store
+import load_evidence
 import record_run as rr
 
 
@@ -70,7 +71,7 @@ def submit(run_id, context):
         require(receipt and receipt["passed"], "A successful readiness record is required")
         require(rr.source() == plan["source"], "The trial belongs to another checkout revision")
         store = Store(lab, uid, plan["source"]["commit"], None)
-        verify_store(store)
+        before = verify_store(store)
         rr.verify(run_id, head)
         store.guard()
         # Never retry a submission whose outcome may be unknown.
@@ -80,6 +81,9 @@ def submit(run_id, context):
             "run_id": run_id, "utc": rr.utc(), "namespace_uid": uid, "readiness_sha256": head,
             "resources_sha256": rr.digest(docs), "namespace": docs[0]["metadata"]["name"],
         }))
+        rr.publish(directory / "initial.json", rr.encode({
+            key: before[key] for key in ("node", "engine", "targets", "bindings", "monitor")
+        }))
         for obj in docs:
             proc = subprocess.run([*lab.kubectl, "--context", CONTEXT, "--request-timeout=30s",
                                    "create", "-f", "-", "-o", "json"], input=rr.encode(obj),
@@ -88,13 +92,17 @@ def submit(run_id, context):
             meta = json.loads(proc.stdout)["metadata"]
             require(meta["name"] == obj["metadata"]["name"] and meta["uid"], "Unexpected resource identity")
             rr.publish(directory / (obj["kind"] + ".json"), rr.encode({"name": meta["name"], "uid": meta["uid"]}))
-        print("Job submission acknowledged. Inspect store-load in", docs[0]["metadata"]["name"])
+        print("Job submission acknowledged. Observing store-load in", docs[0]["metadata"]["name"], flush=True)
+        return load_evidence.collect(store, before, plan, head, docs, directory)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="action", required=True)
     modes.add_parser("plan").add_argument("run_id")
+    replay = modes.add_parser("verify")
+    replay.add_argument("run_id")
+    replay.add_argument("--expect", required=True)
     start = modes.add_parser("submit")
     start.add_argument("run_id")
     start.add_argument("--context", required=True)
@@ -105,12 +113,23 @@ def main():
             docs = render(args.run_id)[-1]
             docs[-1]["spec"]["suspend"] = True
             print(json.dumps(docs, indent=2))
+            return 0
+        if args.action == "verify":
+            plan, receipt, head, docs = render(args.run_id)
+            require(receipt and receipt["passed"], "Readiness receipt missing")
+            directory = rr.safe_path(rr.ROOT, "runs/load/" + args.run_id)
+            result = load_evidence.verify(directory, plan, head, docs, args.expect)
         else:
-            submit(args.run_id, args.context)
+            result = submit(args.run_id, args.context)
+        print(json.dumps(result, indent=2))
+        if (not result["score"]["control_client_pass"] or result["telemetry_problems"]
+                or not result["journals"]["settled"]):
+            print("Archive verified. Control blocked. Preserve the Job and claim for review.")
+            return 2
         return 0
     except CheckError as error:
         print("Stopped.", error)
-    except (OSError, KeyError, TypeError, ValueError, RuntimeError, subprocess.SubprocessError):
+    except (OSError, KeyError, IndexError, TypeError, ValueError, RuntimeError, subprocess.SubprocessError):
         print("Stopped. Inspect the trial archive, submission intent and namespace. Do not resubmit.")
     return 1
 

@@ -5,6 +5,9 @@ checks the three [k6 outputs](load.md) and passes the two classified cohorts
 to the [client scorer](client-scoring.md). The reader is offline. It cannot
 establish cluster identity, fault exposure or clock agreement on its own.
 
+For a complete control archive, use the [offline verifier](control-evidence.md)
+to reconstruct the observation interval from recorded samples.
+
 ## Replay a capture
 
 Use the verified manifest, the Pod UID from a separate Job record and
