@@ -189,7 +189,13 @@ def handler_for(routes, metrics=None):
 
 def management_routes(service, ready, metrics=None):
     def readiness(query, body):
-        if not ready():
+        try:
+            available = ready()
+        except Exception:
+            metrics.record_readiness(False)
+            raise
+        metrics.record_readiness(available)
+        if not available:
             return 503, {"status": "unavailable"}
         return 200, {"status": "ready"}
 

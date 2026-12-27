@@ -3,20 +3,27 @@
 Each HTTP service exposes `GET /metrics` on its internal management
 listener, port 9090, in the [Prometheus text format](https://prometheus.io/docs/instrumenting/exposition_formats/).
 Gateway does not forward that path on port 8080. No extra host port or
-collector is required to run the application. This step only instruments
-the six services. Scrape configuration and pod monitoring are separate.
+collector is required to run the application. See the [Prometheus guide](telemetry.md)
+for collection and pod monitoring in Kind.
 
 ## Measurements
 
 | Metric | Type | Meaning |
 |---|---|---|
 | `store_service_info` | Gauge | One per running service process |
+| `store_sql_ready` | Gauge | Latest completed backend SQL readiness check, 1 for success or 0 for failure |
+| `store_sql_ready_age_seconds` | Gauge | Monotonic time since that check, in seconds |
 | `store_http_requests_total` | Counter | Requests handled on the business listener |
 | `store_http_request_duration_seconds` | Histogram | Time from GET or POST handler entry through response write |
 | `store_dependency_requests_total` | Counter | Outgoing HTTP attempts and application database scopes |
 | `store_dependency_request_duration_seconds` | Histogram | Elapsed time per outgoing attempt or database scope |
 | `store_process_cpu_seconds_total` | Counter | Cumulative user and system CPU time for this process |
 | `store_process_resident_memory_bytes` | Gauge | Current Linux process RSS, omitted if unavailable |
+
+The five backends use their existing `/readyz` check to query migration
+version 2 with the application login. Both gauges carry `service` and
+`database`. They are absent before the first check and always absent
+on Gateway. Scraping the metrics never opens an extra connection to SQL.
 
 Counters and histograms start over on process restart. A traffic series
 appears on its first observation. Absence of a series cannot distinguish

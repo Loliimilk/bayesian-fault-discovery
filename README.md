@@ -56,7 +56,9 @@ roles and can replace one pod to verify persistence. The
 [Kind store installer](docs/kind-store.md) adds six HTTP services and
 records all 11 targets. Its checkout check uses a temporary Gateway port.
 All six services expose [request, dependency and process metrics](docs/metrics.md)
-on their management listeners.
+on their management listeners. The [Prometheus collector](docs/telemetry.md)
+checks one minute of service scrapes, SQL readiness and resource samples
+for all 11 store pods in Kind.
 
 ## Run the store
 
@@ -100,6 +102,7 @@ python -B tests/test_bootstrap_kind.py -v
 python -B tests/test_kind_databases.py -v
 python -B tests/test_kind_store.py -v
 python -B tests/test_store_metrics.py -v
+python -B tests/test_telemetry.py -v
 ```
 
 Run `node --test tests/checkout.test.mjs` with Node.js 22 or later to

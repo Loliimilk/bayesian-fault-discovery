@@ -25,19 +25,19 @@ from trial_store import baseline, fixtures, save
 
 
 @contextmanager
-def forward(lab):
-    args = [*lab.kubectl, "--context", CONTEXT, "--namespace", NAMESPACE, "port-forward",
-            "--address", "127.0.0.1", "service/gateway", ":8080"]
+def forward(lab, namespace=NAMESPACE, resource="service/gateway", port=8080):
+    args = [*lab.kubectl, "--context", CONTEXT, "--namespace", namespace, "port-forward",
+            "--address", "127.0.0.1", resource, f":{port}"]
     with subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
         try:
             with selectors.DefaultSelector() as selector:
                 selector.register(proc.stdout, selectors.EVENT_READ)
-                require(selector.select(timeout=20), "Gateway forwarding timed out")
+                require(selector.select(timeout=20), f"{resource} forwarding timed out")
                 line = proc.stdout.readline(256).decode().strip()
-            match = re.fullmatch(r"Forwarding from 127\.0\.0\.1:([0-9]+) -> 8080", line)
-            require(match and proc.poll() is None, "Gateway forwarding failed")
+            match = re.fullmatch(rf"Forwarding from 127\.0\.0\.1:([0-9]+) -> {port}", line)
+            require(match and proc.poll() is None, f"{resource} forwarding failed")
             yield "127.0.0.1:" + match[1]
-            require(proc.poll() is None, "Gateway forwarding stopped early")
+            require(proc.poll() is None, f"{resource} forwarding stopped early")
         finally:
             if proc.poll() is None:
                 proc.terminate()

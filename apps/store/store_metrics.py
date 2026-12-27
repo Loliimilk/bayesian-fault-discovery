@@ -62,6 +62,7 @@ class Metrics:
             raise ValueError("Unsupported store service")
         self.service = service
         self.lock = Lock()
+        self.sql_check = None
         self.samples = {"http": {}, "dependency": {}}
 
     @contextmanager
@@ -89,15 +90,28 @@ class Metrics:
                     rows[key] = Distribution()
                 rows[key].add(elapsed)
 
+    def record_readiness(self, available):
+        # Only the five database owners run a SQL check on /readyz.
+        if self.service != "gateway":
+            with self.lock:
+                self.sql_check = (int(bool(available)), perf_counter_ns())
+
     def render(self):
         # Copy under the lock so a concurrent observation cannot split count and buckets.
         with self.lock:
+            sql_check = self.sql_check
             snapshot = {name: [(key, tuple(row.bins), row.total_ns) for key, row in sorted(rows.items())]
                         for name, rows in self.samples.items()}
         service = f'service="{self.service}"'
         lines = ["# TYPE store_service_info gauge", f"store_service_info{{{service}}} 1",
                  "# TYPE store_process_cpu_seconds_total counter",
                  f"store_process_cpu_seconds_total{{{service}}} {process_time()}"]
+        if sql_check is not None:
+            value, checked = sql_check
+            labels = f'{service},database="{self.service}-db"'
+            age = (perf_counter_ns() - checked) / 1e9
+            lines.extend(["# TYPE store_sql_ready gauge", f"store_sql_ready{{{labels}}} {value}",
+                          "# TYPE store_sql_ready_age_seconds gauge", f"store_sql_ready_age_seconds{{{labels}}} {age}"])
         rss = resident_bytes()
         if rss is not None:
             lines.extend(["# TYPE store_process_resident_memory_bytes gauge",
