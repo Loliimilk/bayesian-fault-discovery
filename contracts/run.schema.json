@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Store trial inputs, version 1",
+  "title": "Store trial inputs, version 2",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -15,6 +15,7 @@
     "target_order",
     "delays_ms",
     "streams",
+    "generator",
     "graph",
     "snapshot_sha256",
     "inputs_sha256",
@@ -22,7 +23,7 @@
     "manifest_sha256"
   ],
   "properties": {
-    "schema_version": {"const": 1},
+    "schema_version": {"const": 2},
     "run_id": {
       "type": "string",
       "format": "uuid",
@@ -52,7 +53,8 @@
         "node_image": "kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5",
         "postgres_image": "postgres:16-alpine@sha256:9d9e487c1bd6413c52ccb3c02f46c8e37fa1e1d1a32a84519eb4e68d0ad1da30",
         "prometheus_image": "prom/prometheus:v3.13.7@sha256:51c6c8c4b7866c76507995b1a16559e32ea8e96a75f77aba60d681ff40a973b9",
-        "base_image": "python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b"
+        "base_image": "python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b",
+        "k6_image": "grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276"
       }
     },
     "target_order": {
@@ -109,6 +111,15 @@
         }
       ]
     },
+    "generator": {
+      "const": {
+        "executor": "constant-arrival-rate",
+        "preallocated_vus": 48,
+        "graceful_stop_s": 10,
+        "script": "load/store.js",
+        "sha256": "aa4209ccb77da06a21482c76fd4d1a7d893ceae048c6984e360344188b5bd73c"
+      }
+    },
     "graph": {
       "const": {
         "source": "reference",
@@ -132,7 +143,8 @@
         "ops/versions.env": "c023a5bf9da1cac3a21147d0142c7d2fe506b0beb4b2d33c5df9447984826305",
         "compose.yaml": "1f19fa05c7e15ea66e6cffe34138da91105fa24b53e69702dd8ae193e49fcdb1",
         "tools/prometheus_config.py": "57549c3d90eeebe81126069d3f962bba85d94cc8770ebab913ea6b8b51fc86f2",
-        "docs/design.md": "bc30c57450d8db9113cad9d9f243daf698ebbc2273f67347014d24cd23579feb"
+        "docs/design.md": "bc30c57450d8db9113cad9d9f243daf698ebbc2273f67347014d24cd23579feb",
+        "load/store.js": "aa4209ccb77da06a21482c76fd4d1a7d893ceae048c6984e360344188b5bd73c"
       }
     },
     "scenario_sha256": {"$ref": "#/$defs/digest"},

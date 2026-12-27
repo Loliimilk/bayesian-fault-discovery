@@ -63,6 +63,8 @@ on an idle, initialized lab before starting a trial. It verifies the
 baseline without placing a test order. The [trial recorder](docs/trial-evidence.md)
 freezes the planned inputs and records a separate, one-time readiness
 decision. Preparing a record produces no traffic or fault measurements.
+The [k6 control](docs/load.md) schedules independent browse and checkout
+requests. Submission requires explicit confirmation and writes test orders.
 
 ## Run the store
 
@@ -104,6 +106,7 @@ python -B tests/test_toolchain.py -v
 python -B tests/test_platform.py -v
 python -B tests/test_readiness.py -v
 python -B tests/test_record_run.py -v
+python -B tests/test_kind_load.py -v
 python -B tests/test_bootstrap_kind.py -v
 python -B tests/test_kind_databases.py -v
 python -B tests/test_kind_store.py -v

@@ -26,7 +26,7 @@ CONTROL = [0] * 11
 class ContractTests(unittest.TestCase):
     def test_contract_matches_reviewed_inputs(self):
         data = dict(rr.inputs(ROOT))
-        self.assertEqual(len(data), 14)
+        self.assertEqual(len(data), 15)
         registry = json.loads(data["contracts/targets.json"])
         self.assertEqual(rr.FIXED["profile"], registry["profile"])
         self.assertEqual(rr.FIXED["target_order"], [r["name"] for r in registry["targets"]])

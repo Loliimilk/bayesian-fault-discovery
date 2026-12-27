@@ -71,7 +71,7 @@ def plan(run_id, created, revision, python, seed, delays):
     require(type(delays) is list and len(delays) == len(FIXED["target_order"]) == 11
             and all(type(d) is int and d in grid["items"]["enum"] for d in delays)
             and sum(d != 0 for d in delays) <= grid["maxContains"], "Invalid store-11-v1 delay vector")
-    scenario = {k: FIXED[k] for k in ("profile", "target_order", "streams", "graph", "snapshot_sha256")}
+    scenario = {k: FIXED[k] for k in ("profile", "target_order", "streams", "graph", "snapshot_sha256", "generator")}
     row = {**FIXED, "run_id": run_id, "created_utc": created, "source": revision,
            "python": python, "seed": seed, "delays_ms": delays,
            "scenario_sha256": digest({**scenario, "delays_ms": delays})}

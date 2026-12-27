@@ -67,7 +67,7 @@ replace an existing run or decision. Keep other client activity stopped.
 
 ## Reproduce the hashes
 
-The schema pins 14 reviewed files, including the target and HTTP
+Schema version 2 pins 15 reviewed files, including the [k6 script](../load/store.js), target and HTTP
 contracts, graph, design, seed data, dependency lock, image definitions
 and platform configuration. No directory scan supplies input names.
 Missing, linked or changed inputs fail creation. The recorder never
@@ -80,14 +80,16 @@ and one final LF. Array order matters.
 
 - Each stream hash covers its object without `sha256`.
 - The scenario hash covers `profile`, `target_order`, `delays_ms`, `streams`,
-  `graph` and `snapshot_sha256`. Repeating a scenario with a different
+  `graph`, `generator` and `snapshot_sha256`. Repeating a scenario with a different
   seed or UUID preserves this hash.
 - The manifest hash covers all other manifest fields. The readiness
   record includes that hash and covers all its own fields except
   `stage_sha256`. The current head is the stage digest if present,
   otherwise the manifest digest.
 
-Verify with the original trusted recorder and schema. Schema validation
+Version 2 records the k6 image and generator settings for a [load control](load.md).
+Keep version 1 records unchanged and verify them with the original recorder
+and schema from their recorded revision. Schema validation
 alone cannot recompute the hashes. Review the allowlist and update its
 digests whenever an approved input changes. Changing the meaning or order
 of targets requires a new profile.
