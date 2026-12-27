@@ -52,5 +52,10 @@ jobs:
       - name: Run offline tests
         run: python -B -m unittest discover -s tests -v
 
+      - name: Test client scoring
+        env:
+          PYTHONPATH: apps/optimizer/src
+        run: python -B -m unittest discover -s apps/optimizer/tests -v
+
       - name: Test storefront checkout
         run: node --test tests/checkout.test.mjs

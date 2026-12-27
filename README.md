@@ -65,6 +65,9 @@ freezes the planned inputs and records a separate, one-time readiness
 decision. Preparing a record produces no traffic or fault measurements.
 The [k6 control](docs/load.md) schedules independent browse and checkout
 requests. Submission requires explicit confirmation and writes test orders.
+The [client scorer](docs/client-scoring.md) evaluates each operation
+separately and reports the larger deviation when both scores are available.
+Its worked example runs offline with classified outcomes.
 
 ## Run the store
 
@@ -113,6 +116,9 @@ python -B tests/test_kind_store.py -v
 python -B tests/test_store_metrics.py -v
 python -B tests/test_telemetry.py -v
 ```
+
+Run the [client scoring tests](docs/client-scoring.md#run-the-tests)
+separately with the optimizer source directory on the Python path.
 
 Run `node --test tests/checkout.test.mjs` with Node.js 22 or later to
 check browser checkout logic without Docker or external packages.
