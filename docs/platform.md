@@ -75,12 +75,12 @@ are local screening rules, not Kubernetes capacity guarantees.
 
 ## Check an existing cluster
 
-Skip this command until a dedicated `bfd-lab` cluster exists. This step
-does not provision one. Use only a trusted, private kubeconfig generated
-for that cluster.
+After [creating the lab](kind.md), check its API and node separately.
+Use only the private kubeconfig generated for this cluster.
 
 ```sh
-python3 -B tools/check_platform.py cluster --kubeconfig build/cluster/bfd-lab.kubeconfig
+python3 -B tools/check_platform.py cluster --kubeconfig \
+  "$HOME/.local/state/bayesian-fault-discovery/bfd-lab/bfd-lab.kubeconfig"
 ```
 
 Every kubectl command specifies the supplied file and `kind-bfd-lab`
