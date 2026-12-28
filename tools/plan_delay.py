@@ -102,25 +102,31 @@ def verify_plan(candidate, run_id, command, uid, expected, pods):
 def preview(context, run_id, head, opt_in):
     require(opt_in == NAMESPACE, "Explicit store opt-in required")
     with locked_lab(context, check_resources=True, existing_only=True) as lab:
-        manifest, receipt, _ = rr.verify(run_id, head)
-        require(receipt and receipt["passed"] is True and head == receipt["stage_sha256"],
-                "Expected a retained passing readiness digest")
-        require(rr.source() == manifest["source"], "The trial belongs to another revision")
-        command = DelayCommand(store_space(), tuple(manifest["delays_ms"]))
-        uid = verify_release(lab)["store_namespace_uid"]
-        namespace_opt_in(lab, uid)
-        store = Store(lab, uid, manifest["source"]["commit"], None)
-        expected = store.snapshot()
-        plan = build_plan(run_id, command, uid, expected, items(lab, "pods", "-n", NAMESPACE))
-        objects = store.objects()
-        require(kind_services.inventory(objects, uid, store.revision) == expected, "Store identity changed")
-        pods = [obj for obj in objects if obj["kind"] == "Pod"]
-        checked = verify_plan(plan, run_id, command, uid, expected, pods)
-        store.guard()
-        rr.verify(run_id, head)
-        namespace_opt_in(lab, uid)
-        return {"preview_only": True, "readiness_sha256": head, "plan": checked,
-                "plan_sha256": rr.digest(checked)}
+        return preview_under_lock(lab, run_id, head, opt_in)
+
+
+def preview_under_lock(lab, run_id, head, opt_in):
+    """Use the caller's exclusive lab lock for the entire operation."""
+    require(opt_in == NAMESPACE, "Explicit store opt-in required")
+    manifest, receipt, _ = rr.verify(run_id, head)
+    require(receipt and receipt["passed"] is True and head == receipt["stage_sha256"],
+            "Expected a retained passing readiness digest")
+    require(rr.source() == manifest["source"], "The trial belongs to another revision")
+    command = DelayCommand(store_space(), tuple(manifest["delays_ms"]))
+    uid = verify_release(lab)["store_namespace_uid"]
+    namespace_opt_in(lab, uid)
+    store = Store(lab, uid, manifest["source"]["commit"], None)
+    expected = store.snapshot()
+    plan = build_plan(run_id, command, uid, expected, items(lab, "pods", "-n", NAMESPACE))
+    objects = store.objects()
+    require(kind_services.inventory(objects, uid, store.revision) == expected, "Store identity changed")
+    pods = [obj for obj in objects if obj["kind"] == "Pod"]
+    checked = verify_plan(plan, run_id, command, uid, expected, pods)
+    store.guard()
+    rr.verify(run_id, head)
+    namespace_opt_in(lab, uid)
+    return {"preview_only": True, "readiness_sha256": head, "plan": checked,
+            "plan_sha256": rr.digest(checked)}
 
 
 def main(argv=None):

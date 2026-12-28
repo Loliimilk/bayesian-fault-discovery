@@ -197,24 +197,30 @@ def run(context, run_id, head, *, plan_sha256=None, opt_in, confirm):
     """Run only on the dedicated lab, using an independently reviewed preview for faults."""
     require(opt_in == NAMESPACE and confirm == "create-and-restore-test-orders", "Explicit trial opt-in required")
     with locked_lab(context, check_resources=True, existing_only=True) as lab:
-        check_previous()
-        plan, receipt, verified = rr.verify(run_id, head)
-        require(receipt and receipt["passed"] is True and head == verified == receipt["stage_sha256"]
-                and rr.source() == plan["source"], "Invalid trial admission")
-        script = rr.safe_path(rr.directory(run_id), "inputs/" + plan["generator"]["script"]).read_bytes()
-        docs = kind_load._documents(plan, script)
-        require(not rr.safe_path(rr.ROOT, "runs/load/" + run_id).exists(), "Existing load attempt")
-        if any(plan["delays_ms"]):
-            require(plan_sha256, "Review the delay preview first")
-            store, session = kind_delay.prepare(lab, run_id, plan, head, plan_sha256)
-        else:
-            require(plan_sha256 is None, "Unexpected delay preview for a control")
-            store = Store(lab, lab.run("status"), plan["source"]["commit"], None)
-            session = None
-        before = cr.verify_store(store)
-        require(not session or before["targets"] == session.expected, "Changed delay targets")
-        folder = open_attempt(plan, head, plan_sha256)
-        return coordinate(store, plan, head, docs, before, session, folder)
+        return run_under_lock(lab, run_id, head, plan_sha256=plan_sha256, opt_in=opt_in, confirm=confirm)
+
+
+def run_under_lock(lab, run_id, head, *, plan_sha256, opt_in, confirm):
+    """Use the caller's exclusive lab lock for the entire operation."""
+    require(opt_in == NAMESPACE and confirm == "create-and-restore-test-orders", "Explicit trial opt-in required")
+    check_previous()
+    plan, receipt, verified = rr.verify(run_id, head)
+    require(receipt and receipt["passed"] is True and head == verified == receipt["stage_sha256"]
+            and rr.source() == plan["source"], "Invalid trial admission")
+    script = rr.safe_path(rr.directory(run_id), "inputs/" + plan["generator"]["script"]).read_bytes()
+    docs = kind_load._documents(plan, script)
+    require(not rr.safe_path(rr.ROOT, "runs/load/" + run_id).exists(), "Existing load attempt")
+    if any(plan["delays_ms"]):
+        require(plan_sha256, "Review the delay preview first")
+        store, session = kind_delay.prepare(lab, run_id, plan, head, plan_sha256)
+    else:
+        require(plan_sha256 is None, "Unexpected delay preview for a control")
+        store = Store(lab, lab.run("status"), plan["source"]["commit"], None)
+        session = None
+    before = cr.verify_store(store)
+    require(not session or before["targets"] == session.expected, "Changed delay targets")
+    folder = open_attempt(plan, head, plan_sha256)
+    return coordinate(store, plan, head, docs, before, session, folder)
 
 
 def replay(run_id, head, archive_sha256):

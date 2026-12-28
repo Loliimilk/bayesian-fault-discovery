@@ -170,18 +170,24 @@ def verify(run_id, expected=None):
 def readiness(run_id, context):
     from check_readiness import preflight
 
+    record_readiness(run_id, lambda: preflight(context))
+
+
+def record_readiness(run_id, check):
+    """Record the same one-shot admission for standalone and already locked checks."""
     manifest, result, _ = verify(run_id)
     require(result is None, "Readiness already recorded. Use a new run.")
     require(source() == manifest["source"], "The checkout differs from the frozen revision")
     started = utc()
     passed = False
     try:
-        preflight(context)
+        check()
         require(source() == manifest["source"], "The checkout changed during admission")
         passed = True
     finally:
         record = stage(manifest, started, utc(), passed)
         publish(directory(run_id) / "readiness.json", encode(record))
+    return record["stage_sha256"]
 
 
 def main():

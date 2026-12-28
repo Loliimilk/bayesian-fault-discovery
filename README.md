@@ -110,6 +110,9 @@ it prioritizes uncertainty about the underlying response.
 The [search loop](docs/search.md) updates the model after usable trials,
 tracks spent attempts and compares each model choice with two references
 from the first fit. The example runs offline.
+The [campaign coordinator](docs/search-campaign.md) journals decisions
+and outcomes under one lab lock. Both load controls must pass before
+a search can be included in a comparison.
 
 ## Run the store
 

@@ -100,3 +100,5 @@ An exception, missing receipt or uncertain start requires the caller to
 stop and reconcile the external attempt ledger. A pending decision is
 not permission to resubmit. The in-memory history cannot replace durable
 start records, recovery checks or opening and closing load controls.
+The [campaign coordinator](search-campaign.md) journals these decisions
+and enforces the control and stop rules across trials.
