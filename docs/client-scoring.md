@@ -78,8 +78,8 @@ Use the [capture reader](client-capture.md) to check raw k6 files.
 From the repository root in a POSIX shell, run
 
 ```sh
-PYTHONPATH=apps/optimizer/src python -B -m unittest discover -s apps/optimizer/tests -v
+PYTHONPATH=apps/optimizer/src python -B -m unittest discover -s apps/optimizer/tests -p "test_client*.py" -v
 ```
 
 In PowerShell, set `$env:PYTHONPATH = "apps/optimizer/src"` first, then run
-`python -B -m unittest discover -s apps/optimizer/tests -v`.
+`python -B -m unittest discover -s apps/optimizer/tests -p "test_client*.py" -v`.

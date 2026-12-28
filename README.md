@@ -100,6 +100,10 @@ The [single-trial coordinator](docs/guarded-trial.md) connects both k6
 streams to a control or one or two concurrent delays. It records the
 first observed request, checks cleanup and replays the client score.
 The integration tests use synthetic captures and a simulated cluster.
+The [Gaussian process](docs/gaussian-process.md) estimates the probability
+that either route will breach its SLO in the next usable trial. Its tests
+cross-check all 1,430 commands against an independent numerical calculation.
+The initial length scales and noise variance still need calibration.
 
 ## Run the store
 

@@ -1,1 +1,1 @@
-"""Client-side measurements for Bayesian Fault Discovery."""
+"""Client measurements, delay commands and Gaussian process predictions."""

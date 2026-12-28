@@ -97,7 +97,7 @@ check](load.md#inspect-the-three-outputs) still requires full delivery.
 From the repository root in a POSIX shell, run
 
 ```sh
-PYTHONPATH=apps/optimizer/src python -B -m unittest discover -s apps/optimizer/tests -v
+PYTHONPATH=apps/optimizer/src python -B -m unittest discover -s apps/optimizer/tests -p "test_client*.py" -v
 ```
 
 The [fixtures](../apps/optimizer/tests/test_client_capture.py) generate
