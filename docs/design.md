@@ -182,7 +182,7 @@ discovery and report exclusions by method.
 | Method | Choice among untried commands |
 |---|---|
 | Bayesian optimization | Use a seeded order until two usable observations exist. Update a Gaussian process on the transformed score `asinh(D)` after each usable trial. |
-| [Random search](search.md#random-search-without-replacement) | Follow a seeded uniform permutation without replacement. |
+| Random search | Follow a seeded uniform permutation without replacement. |
 | Grid search | Follow a deterministic traversal fixed before outcomes are known. |
 
 The proposed model uses eleven normalized inputs and a Matérn 5/2 kernel
