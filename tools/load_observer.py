@@ -1,4 +1,4 @@
-"""Observe an admitted, no-fault k6 Job on this checkout's single Kind node."""
+"""Observe one admitted k6 Job on this checkout's single Kind node."""
 import json
 import time
 
@@ -64,7 +64,20 @@ def _now():
     return time.time_ns() // 1_000_000
 
 
-def observe(lab, docs, uids, before, directory):
+def candidates(pods, ns, reader_uid=None):
+    own = [p for p in pods if p["metadata"]["namespace"] == ns]
+    if reader_uid is not None:
+        readers = [p for p in own if p["metadata"]["uid"] == reader_uid]
+        require(len(readers) == 1 and readers[0]["metadata"]["name"] == "capture-reader"
+                and readers[0]["status"]["phase"] == "Running"
+                and not readers[0]["metadata"].get("deletionTimestamp"), "Capture reader lost")
+        own.remove(readers[0])
+    require(len(own) <= 1 and not any(_other_load(p) for p in pods if p["metadata"]["namespace"] != ns),
+            "Duplicate or competing load generator")
+    return own
+
+
+def observe(lab, docs, uids, before, directory, *, watch=None):
     ns = docs[0]["metadata"]["name"]
     config = json.loads(lab.kube("get", "configmap", "scripts", "-n", ns, "-o", "json"))
     require(config["metadata"]["uid"] == uids["ConfigMap"] and config["immutable"] is True
@@ -78,9 +91,7 @@ def observe(lab, docs, uids, before, directory):
         local_time = _now()
         bound = max(abs(node_time - start), abs(node_time - local_time))
         pods = json.loads(lab.kube("get", "pods", "-A", "-o", "json"))["items"]
-        own = [p for p in pods if p["metadata"]["namespace"] == ns]
-        require(len(own) <= 1 and not any(_other_load(p) for p in pods if p["metadata"]["namespace"] != ns),
-                "Duplicate or competing load generator")
+        own = candidates(pods, ns, watch.reader_uid if watch else None)
         if not own or own[0]["status"]["phase"] == "Pending":
             require(generator is None, "Generator disappeared")
             time.sleep(1)
@@ -90,6 +101,7 @@ def observe(lab, docs, uids, before, directory):
         require(generator is None or generator == observed, "Generator was replaced")
         generator = observed
         if pod["status"]["phase"] == "Succeeded":
+            require(watch is None or watch.started, "Load start unconfirmed")
             job = json.loads(lab.kube("get", "job", "store-load", "-n", ns, "-o", "json"))
             require(job["metadata"]["uid"] == uids["Job"] and not job["metadata"].get("deletionTimestamp")
                     and not job["status"].get("failed"), "Job changed or failed")
@@ -100,6 +112,19 @@ def observe(lab, docs, uids, before, directory):
             continue
         targets = _targets(pods, before["targets"])
         check_no_chaos(lab)
+        if watch is not None:
+            if not watch.started:
+                if not watch.confirm(generator):
+                    time.sleep(1)
+                    continue
+                if watch.session:
+                    samples = watch.expose(generator)
+                    continue
+                # The reader call is outside the clock-bounded observation.
+                continue
+            if watch.session:
+                time.sleep(1)
+                continue
         end = _now()
         require(abs(end - start - (time.monotonic() - tick) * 1000) <= 5, "Controller clock discontinuity")
         sample = dict(before_ms=start, after_ms=end, monotonic_ms=int(tick * 1000), clock_bound_ms=bound,

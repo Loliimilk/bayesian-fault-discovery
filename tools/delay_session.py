@@ -48,6 +48,7 @@ class Session:
         self.observed_rules = {}
         self.recording_failed = False
         self.interrupted = False
+        self.witness = None
 
     def record(self, event, **data):
         self.journal.write(dict(event=event, utc_ms=self.clock.now(), tick_ms=self.clock.tick(), **data))
@@ -67,14 +68,17 @@ class Session:
         tick, start = self.clock.tick(), self.clock.now()
         node = self.api.node_ms()
         local = self.clock.now()
-        pods = self.api.pods()
+        if self.witness is None:
+            pods, generator_uid = self.api.pods(), None
+        else:
+            pods, generator_uid = self.witness()
         version, rows = self.api.networks()
         pod_version, states = self.api.states()
         end = self.clock.now()
         bound = max(abs(node - start), abs(node - local))
         previous = self.previous
         gap = None if previous is None else tick - previous[0]
-        self.record("sample", before_ms=start, after_ms=end, monotonic_ms=tick, gap_ms=gap,
+        self.record("sample", generator_uid=generator_uid, before_ms=start, after_ms=end, monotonic_ms=tick, gap_ms=gap,
                     node_time_ms=node, local_time_ms=local, clock_bound_ms=bound,
                     network_version=version, pod_network_version=pod_version,
                     owned=[r for r in rows if self.mine(r)], foreign=[summary(r) for r in rows if not self.mine(r)],

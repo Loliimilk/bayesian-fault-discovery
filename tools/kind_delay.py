@@ -90,6 +90,24 @@ class KindNetwork:
         require(chaos.pods(self.lab) == self.controllers, "Recheck controller and daemon before continuing")
 
 
+def prepare(lab, run_id, manifest, head, plan_sha256):
+    """Build a single-use session inside the caller's existing lab lock."""
+    command = pd.DelayCommand(pd.store_space(), tuple(manifest["delays_ms"]))
+    require(command.active_count, "Use the control path for zero delay")
+    release = chaos.verify_release(lab)
+    uid = release["store_namespace_uid"]
+    pd.namespace_opt_in(lab, uid)
+    store = Store(lab, uid, manifest["source"]["commit"], None)
+    api = KindNetwork(store, release["pods"])
+    expected = store.snapshot()
+    plan = pd.build_plan(run_id, command, uid, expected, api.pods())
+    require(rr.digest(plan) == plan_sha256, "Review a fresh delay preview")
+    journal = Journal(rr.safe_path(rr.ROOT, "runs/delays"), run_id)
+    journal.write({"event": "admitted", "run_id": run_id, "namespace_uid": uid,
+                   "plan_sha256": plan_sha256, "readiness_sha256": head, "controllers": release["pods"]})
+    return store, Session(api, journal, plan, command, expected, Clock())
+
+
 @contextmanager
 def admitted(context, run_id, head, plan_sha256, *, opt_in):
     """Prepare before load. The caller must keep this scope open through cleanup."""
@@ -98,19 +116,7 @@ def admitted(context, run_id, head, plan_sha256, *, opt_in):
         manifest, receipt, _ = rr.verify(run_id, head)
         require(receipt and receipt["passed"] is True and head == receipt["stage_sha256"]
                 and rr.source() == manifest["source"], "Invalid trial admission")
-        command = pd.DelayCommand(pd.store_space(), tuple(manifest["delays_ms"]))
-        require(command.active_count, "Use the control path for zero delay")
-        release = chaos.verify_release(lab)
-        uid = release["store_namespace_uid"]
-        pd.namespace_opt_in(lab, uid)
-        store = Store(lab, uid, manifest["source"]["commit"], None)
-        api = KindNetwork(store, release["pods"])
-        expected = store.snapshot()
-        plan = pd.build_plan(run_id, command, uid, expected, api.pods())
-        require(rr.digest(plan) == plan_sha256, "Review a fresh delay preview")
-        journal = Journal(rr.safe_path(rr.ROOT, "runs/delays"), run_id)
-        journal.write({"event": "admitted", "run_id": run_id, "namespace_uid": uid,
-                       "plan_sha256": plan_sha256, "readiness_sha256": head, "controllers": release["pods"]})
+        _, session = prepare(lab, run_id, manifest, head, plan_sha256)
         available = True
 
         def execute():
@@ -118,7 +124,7 @@ def admitted(context, run_id, head, plan_sha256, *, opt_in):
             require(available, "Delay arm expired or consumed")
             available = False
             rr.verify(run_id, head)
-            return Session(api, journal, plan, command, expected, Clock()).run()
+            return session.run()
 
         try:
             yield execute

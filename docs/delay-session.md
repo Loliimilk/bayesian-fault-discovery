@@ -1,8 +1,9 @@
 # Verify a delay session
 
 The [Kind adapter](../tools/kind_delay.py) and [session](../tools/delay_session.py)
-implement one nonzero intervention. Only the coordinator should open
-`admitted` and consume its single-use callback under the lab lock.
+implement one nonzero intervention. The [coordinator](guarded-trial.md)
+calls `prepare` under its existing lab lock. The `admitted` wrapper
+acquires a lock for a standalone session and must never be nested.
 The adapter can change the cluster. There is no standalone launch command.
 The [control runner](load.md) still rejects nonzero commands.
 

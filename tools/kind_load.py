@@ -13,8 +13,12 @@ import record_run as rr
 
 def manifests(plan, script):
     """Render a fresh namespace, immutable inputs, retained output claim and one Job."""
-    run_id = plan["run_id"]
     require(plan["delays_ms"] == [0] * 11, "Only a zero-delay control is supported")
+    return _documents(plan, script)
+
+
+def _documents(plan, script):
+    run_id = plan["run_id"]
     require(sha256(script).hexdigest() == plan["generator"]["sha256"], "Unexpected k6 script")
     namespace = "bfd-load-" + run_id
     labels = {"app.kubernetes.io/name": "store-load", "run-id": run_id}
@@ -64,6 +68,31 @@ def render(run_id):
     return plan, receipt, head, manifests(plan, script)
 
 
+def create(lab, uid, before, plan, head, docs, *, before_job=None):
+    run_id = plan["run_id"]
+    # Never retry a submission whose outcome may be unknown.
+    directory = rr.safe_path(rr.ROOT, "runs/load/" + run_id)
+    directory.mkdir(mode=0o700, parents=True, exist_ok=False)
+    rr.publish(directory / "intent.json", rr.encode({
+        "run_id": run_id, "utc": rr.utc(), "namespace_uid": uid, "readiness_sha256": head,
+        "resources_sha256": rr.digest(docs), "namespace": docs[0]["metadata"]["name"],
+    }))
+    rr.publish(directory / "initial.json", rr.encode({
+        key: before[key] for key in ("node", "engine", "targets", "bindings", "monitor")
+    }))
+    for obj in docs:
+        if obj["kind"] == "Job" and before_job is not None:
+            before_job(directory)
+        proc = subprocess.run([*lab.kubectl, "--context", CONTEXT, "--request-timeout=30s",
+                               "create", "-f", "-", "-o", "json"], input=rr.encode(obj),
+                              capture_output=True, timeout=40)
+        require(proc.returncode == 0, f"Unconfirmed {obj['kind']} creation. Inspect the lab before proceeding.")
+        meta = json.loads(proc.stdout)["metadata"]
+        require(meta["name"] == obj["metadata"]["name"] and meta["uid"], "Unexpected resource identity")
+        rr.publish(directory / (obj["kind"] + ".json"), rr.encode({"name": meta["name"], "uid": meta["uid"]}))
+    return directory
+
+
 def submit(run_id, context):
     with locked_lab(context, check_resources=True, existing_only=True) as lab:
         uid = lab.run("status")
@@ -74,24 +103,7 @@ def submit(run_id, context):
         before = verify_store(store)
         rr.verify(run_id, head)
         store.guard()
-        # Never retry a submission whose outcome may be unknown.
-        directory = rr.safe_path(rr.ROOT, "runs/load/" + run_id)
-        directory.mkdir(mode=0o700, parents=True, exist_ok=False)
-        rr.publish(directory / "intent.json", rr.encode({
-            "run_id": run_id, "utc": rr.utc(), "namespace_uid": uid, "readiness_sha256": head,
-            "resources_sha256": rr.digest(docs), "namespace": docs[0]["metadata"]["name"],
-        }))
-        rr.publish(directory / "initial.json", rr.encode({
-            key: before[key] for key in ("node", "engine", "targets", "bindings", "monitor")
-        }))
-        for obj in docs:
-            proc = subprocess.run([*lab.kubectl, "--context", CONTEXT, "--request-timeout=30s",
-                                   "create", "-f", "-", "-o", "json"], input=rr.encode(obj),
-                                  capture_output=True, timeout=40)
-            require(proc.returncode == 0, f"Unconfirmed {obj['kind']} creation. Inspect the lab before proceeding.")
-            meta = json.loads(proc.stdout)["metadata"]
-            require(meta["name"] == obj["metadata"]["name"] and meta["uid"], "Unexpected resource identity")
-            rr.publish(directory / (obj["kind"] + ".json"), rr.encode({"name": meta["name"], "uid": meta["uid"]}))
+        directory = create(lab, uid, before, plan, head, docs)
         print("Job submission acknowledged. Observing store-load in", docs[0]["metadata"]["name"], flush=True)
         return load_evidence.collect(store, before, plan, head, docs, directory)
 

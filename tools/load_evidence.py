@@ -1,4 +1,4 @@
-"""Collect an immutable control archive and replay its raw client evidence."""
+"""Collect an immutable trial archive and replay its raw client evidence."""
 from hashlib import sha256
 from http.client import HTTPException
 import json
@@ -21,12 +21,16 @@ import telemetry
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps/optimizer/src"))
-from fault_discovery.client_context import score_control
+from fault_discovery.client_context import score_observed
+import trial_exposure
 from fault_discovery.client_score import DEADLINE_MS
 from fault_discovery.topology_sources import configured
 
 
-SCRIPTS = ("load/store.js", "apps/store/journal_audit.py", "tools/load_observer.py",
+SCRIPTS = ("tools/guarded_trial.py", "tools/trial_exposure.py", "tools/kind_delay.py",
+           "tools/delay_session.py", "tools/plan_delay.py", "tools/network_state.py",
+           "tools/kind_cooldown.py", "tools/recover_store.py", "tools/cooldown.py",
+           "load/store.js", "apps/store/journal_audit.py", "tools/load_observer.py",
            "tools/load_export.py", "tools/load_evidence.py", "tools/kind_load.py", "tools/telemetry.py",
            "apps/optimizer/src/fault_discovery/client_capture.py",
            "apps/optimizer/src/fault_discovery/client_context.py",
@@ -98,9 +102,13 @@ def _score(plan, docs, context, directory):
     def text(suffix):
         return _read(directory, uid + "." + suffix).decode("utf-8")
 
-    return score_control(plan, context, docs[1]["data"]["store.js"].encode(),
-                         events=text("events.jsonl").splitlines(), metrics=text("metrics.jsonl").splitlines(),
-                         summary=text("summary.json"))
+    events = text("events.jsonl").splitlines()
+    if "start_event" in context:
+        require(len(events) >= 2 and context["start_event"] == events[1], "Live and exported starts differ")
+    exposure = trial_exposure.verify(plan, context) if any(plan["delays_ms"]) else None
+    return score_observed(plan, context, docs[1]["data"]["store.js"].encode(),
+                          events=events, metrics=text("metrics.jsonl").splitlines(),
+                          summary=text("summary.json"), exposure=exposure)
 
 
 def _journal_check(directory, uid, score, journals):
@@ -157,6 +165,9 @@ def verify(directory, plan, head, docs, expected):
         uids[doc["kind"]] = receipt["uid"]
     context = json.loads(_read(directory, "context.json"))
     initial = json.loads(_read(directory, "initial.json"))
+    if any(plan["delays_ms"]):
+        require(context["exposure"]["readiness_sha256"] == head and context.get("start_event"),
+                "Unbound delay or missing live start")
     require(initial["targets"] == context["before"] and initial["node"] == context["node_uid"]
             and initial["bindings"] == context["bindings_before"] and initial["monitor"]["Pod"] == context["monitor_uid"],
             "Initial store snapshot mismatch")
@@ -195,10 +206,10 @@ def _configuration(objects, store_uid, before):
     return snapshot
 
 
-def collect(store, before, plan, head, docs, directory):
+def collect(store, before, plan, head, docs, directory, *, watch=None):
     lab = store.lab
     uids = {o["kind"]: json.loads(_read(directory, o["kind"] + ".json"))["uid"] for o in docs}
-    samples, generator = observe(lab, docs, uids, before, directory)
+    samples, generator = observe(lab, docs, uids, before, directory, watch=watch)
     store.guard()
     copied = copy_capture(lab, plan, uids, generator["uid"], directory)
     objects = store.objects()
@@ -213,6 +224,10 @@ def collect(store, before, plan, head, docs, directory):
                "bindings_before": before["bindings"], "bindings_after": bindings,
                "before": before["targets"], "after": after, "engine_before": before["engine"],
                "generator": generator, "samples": samples}
+    if watch is not None:
+        context["start_event"] = watch.started
+        if watch.session:
+            context["exposure"] = watch.proof
     if after == before["targets"] and bindings == before["bindings"]:
         journals = _audit_journals(store, after)
     else:
@@ -230,7 +245,8 @@ def collect(store, before, plan, head, docs, directory):
         setup = json.loads(first)
         require(setup["type"] == "setup" and type(setup["ms"]) is int and setup["run_id"] == plan["run_id"],
                 "Missing setup")
-        metrics = _metrics(lab, before, (setup["ms"] + 65_000) / 1000)
+        anchor = context["exposure"]["first_ms"] if any(plan["delays_ms"]) else setup["ms"] + 15_000
+        metrics = _metrics(lab, before, (anchor + 50_000) / 1000)
     except DIAGNOSTIC_ERRORS:
         metrics = {"problems": ["cannot anchor monitoring window"]}
     store.guard()

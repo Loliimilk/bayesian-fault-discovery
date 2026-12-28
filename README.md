@@ -96,6 +96,10 @@ conditional cleanup. Its tests use a simulated cluster and clock.
 The [recovery guard](docs/cooldown.md) reconciles captured checkouts,
 verifies the restored fixture and requires 13 consecutive healthy
 observations plus a final check before the next start.
+The [single-trial coordinator](docs/guarded-trial.md) connects both k6
+streams to a control or one or two concurrent delays. It records the
+first observed request, checks cleanup and replays the client score.
+The integration tests use synthetic captures and a simulated cluster.
 
 ## Run the store
 

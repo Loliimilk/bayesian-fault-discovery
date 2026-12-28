@@ -53,24 +53,31 @@ def _kubectl(lab, args, data=None):
     return proc.stdout
 
 
-def _check_claim(lab, namespace, uids):
+def _check_claim(lab, namespace, uids, *, bound=True):
     for kind, name in (("Namespace", namespace), ("PersistentVolumeClaim", "capture")):
         flags = [] if kind == "Namespace" else ["-n", namespace]
         obj = json.loads(lab.kube("get", kind, name, *flags, "-o", "json"))
         require(obj["metadata"]["uid"] == uids[kind] and not obj["metadata"].get("deletionTimestamp"),
                 "Load namespace or claim changed")
-        if flags:
+        if flags and bound:
             require(obj["status"]["phase"] == "Bound", "Capture volume is not bound")
 
 
-def copy_capture(lab, plan, uids, capture_id, directory):
-    require(str(UUID(capture_id)) == capture_id and UUID(capture_id).version == 4, "Invalid capture UID")
+def start_reader(lab, plan, uids, directory):
     doc = reader(plan)
     ns = doc["metadata"]["namespace"]
-    _check_claim(lab, ns, uids)
+    _check_claim(lab, ns, uids, bound=False)
     created = json.loads(_kubectl(lab, ["create", "-f", "-", "-o", "json"], rr.encode(doc)))
     reader_uid = created["metadata"]["uid"]
     rr.publish(directory / "reader.json", rr.encode({"uid": reader_uid, "namespace": ns}))
+    check_reader(lab, plan, reader_uid)
+    _check_claim(lab, ns, uids)
+    return reader_uid
+
+
+def check_reader(lab, plan, reader_uid):
+    doc = reader(plan)
+    ns = doc["metadata"]["namespace"]
     deadline = time.monotonic() + 120
     while True:
         pod = json.loads(lab.kube("get", "pod", "capture-reader", "-n", ns, "-o", "json"))
@@ -86,6 +93,19 @@ def copy_capture(lab, plan, uids, capture_id, directory):
             and spec["automountServiceAccountToken"] is False
             and all(spec["containers"][0][k] == doc["spec"]["containers"][0][k]
                     for k in ("name", "image", "command", "volumeMounts")), "Unexpected reader configuration")
+
+
+def copy_capture(lab, plan, uids, capture_id, directory):
+    require(str(UUID(capture_id)) == capture_id and UUID(capture_id).version == 4, "Invalid capture UID")
+    ns = reader(plan)["metadata"]["namespace"]
+    path = rr.safe_path(directory, "reader.json")
+    if path.exists():
+        receipt = json.loads(path.read_bytes())
+        require(receipt["namespace"] == ns, "Reader belongs to another namespace")
+        check_reader(lab, plan, receipt["uid"])
+        _check_claim(lab, ns, uids)
+    else:
+        start_reader(lab, plan, uids, directory)
     hashes = {}
     for suffix in SUFFIXES:
         filename = capture_id + "." + suffix

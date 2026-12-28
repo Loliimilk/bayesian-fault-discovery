@@ -42,11 +42,19 @@ def check_idle(lab):
 
 
 def check_no_chaos(lab):
+    check_chaos_resources(lab, observing_network=False)
+
+
+def check_chaos_resources(lab, *, observing_network):
     # The cluster can be qualified before Chaos Mesh is installed. A failed
     # discovery call must never be treated as an empty resource list.
     crds = json.loads(lab.kube("get", "crds", "-o", "json"))["items"]
     for crd in crds:
         name = crd["metadata"]["name"]
+        # During joint observations the delay session inspects both collections
+        # directly and verifies ownership, contents and controller acknowledgments.
+        if observing_network and name in (POD_NETWORK, "networkchaos.chaos-mesh.org"):
+            continue
         if name.endswith("chaos.chaos-mesh.org") or name in {
                 "schedules.chaos-mesh.org", "workflows.chaos-mesh.org"}:
             items = json.loads(lab.kube("get", name, "-A", "-o", "json"))["items"]

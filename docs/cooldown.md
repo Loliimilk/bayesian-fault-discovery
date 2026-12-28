@@ -8,8 +8,9 @@ establish that the store meets its objectives under load.
 
 [The Kind adapter](../tools/kind_cooldown.py) is an internal interface
 for a coordinator holding the exclusive lab lock. There is no recovery
-CLI. The existing k6 command still accepts controls only. Integration of
-the load and delay sessions is a separate step.
+CLI. The existing k6 command still accepts controls only. The
+[single-trial coordinator](guarded-trial.md) calls the guard under the
+same lock as the load and delay sessions.
 
 The caller must stop the generator, finish network cleanup, verify the
 load archive and retain its digest and the admission digest independently.
