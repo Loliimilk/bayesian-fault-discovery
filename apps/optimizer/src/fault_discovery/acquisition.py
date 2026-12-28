@@ -10,6 +10,9 @@ from .fault_space import DelayCommand
 from .gaussian_process import Observation, Prediction
 
 
+SCORE_DECIMALS = 12
+
+
 @dataclass(frozen=True, slots=True)
 class RankedCandidate:
     prediction: Prediction
@@ -87,7 +90,7 @@ def rank_candidates(observations: Iterable[Observation], predictions: Sequence[P
             scores = log_ndtr(scores) + np.log(gains)
 
     with np.errstate(over="raise", invalid="raise"):
-        keys = np.round(scores, decimals=12)
+        keys = np.round(scores, decimals=SCORE_DECIMALS)
     if not np.isfinite(keys).all():
         raise FloatingPointError("Nonfinite acquisition score")
     order = np.argsort(-keys, kind="stable")

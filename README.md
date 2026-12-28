@@ -107,6 +107,9 @@ The initial length scales and noise variance still need calibration.
 [Candidate ranking](docs/acquisition.md) uses these forecasts to seek a
 first breach, then a lower-cost breach. When no cheaper command remains,
 it prioritizes uncertainty about the underlying response.
+The [search loop](docs/search.md) updates the model after usable trials,
+tracks spent attempts and compares each model choice with two references
+from the first fit. The example runs offline.
 
 ## Run the store
 

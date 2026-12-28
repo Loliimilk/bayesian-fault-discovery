@@ -1,0 +1,102 @@
+# A fixed budget for Bayesian search
+
+[ClientSearch](../apps/optimizer/src/fault_discovery/search.py) chooses one
+delay command at a time. It keeps decisions and outcomes in memory. It does
+not submit Kubernetes Jobs, inject delays or authorize a trial.
+
+## Order and budget
+
+Choose a seed in the unsigned 32-bit range and a positive integer budget
+no larger than the selected pool. A local NumPy PCG64 generator permutes
+indices of the full [delay grid](delay-space.md) once. A target filter
+removes commands from this permutation without changing the order of the
+others. Costs and model coordinates always refer to the full registry.
+Keep the actual order, seed, registry, package versions and model settings
+with any run that must be reproducible.
+
+The policy can exhaust a pool for testing. A comparison of search
+efficiency should leave untried commands. For the [store](design.md#search-comparison)
+use a common budget below 1,430 for the full-grid comparison and at most
+170 when comparing full and filtered search.
+
+1. Call `suggest()` for a decision. Repeated calls return the same pending
+   decision without charging any attempts.
+2. Use the seeded order until two usable responses are available. Each
+   confirmed fault attempt removes its command permanently, even when the
+   measurement is unusable.
+3. On the next request, fit the [Gaussian process](gaussian-process.md) to
+   usable observations only. Apply the [ranking rules](acquisition.md) to
+   the remaining commands. The decision records the one-based indices of
+   usable attempts, the phase, pool sizes, best breach cost and winning
+   forecast. During initialization the indices identify usable responses
+   so far and the forecast is absent.
+4. Continue after a breach. At the budget limit `suggest()` returns `None`.
+   A guarded result requiring review also stops recommendations.
+
+## What changed after an update?
+
+The first fit preserves forecasts for every remaining command in tie
+order. It also freezes a complete ranking. Initially eligible commands
+come first, followed by the other commands in descending order of initial
+latent variance with the same 12-place rounding and tie order.
+
+| Decision field | Forecasts | Selection rule |
+| --- | --- | --- |
+| `selected` | All usable responses | Current phase, cost and eligible set |
+| `shadow` | First two usable responses | Same current phase, cost and eligible set |
+| `frozen` | First two usable responses | First untried command in the original ranking |
+
+Neither reference spends budget. A different frozen choice can reflect a
+change in the goal. A different shadow choice isolates the effect of
+updating the posterior at the same decision. These diagnostics share the
+actual history. Estimating the performance of a frozen policy requires
+its own search with its own outcomes.
+
+## Try a synthetic example
+
+From the repository root, use the [optimizer environment](gaussian-process.md#run-the-tests).
+Run the following Python with the store registry.
+
+```python
+import json
+from pathlib import Path
+from fault_discovery.fault_space import DelaySpace
+from fault_discovery.gaussian_process import GPParameters
+from fault_discovery.search import ClientSearch
+
+data = json.loads(Path("contracts/targets.json").read_bytes())
+space = DelaySpace(data["profile"], tuple(t["name"] for t in data["targets"]))
+for third in (-0.90, -0.05):
+    search = ClientSearch(GPParameters(space), budget=5, seed=42)
+    for i, d in enumerate((0.5, 0.1, third), 1):
+        choice = search.suggest()
+        search.observe(choice.command, d, run_id=f"example-{i}")
+    fourth = search.suggest()
+    print(fourth.phase, fourth.eligible, fourth.command.delays_ms)
+```
+
+Both branches start with the same commands and select a 50 ms Order delay
+third. Only the third signed deviation changes. In both branches the
+fourth decision has 538 eligible commands in the `improve` phase and a
+unique winner. The model selects Order at 800 ms for the first branch
+and 400 ms for the second. Both references keep Catalog DB at 50 ms.
+This [test](../apps/optimizer/tests/test_search.py) demonstrates sensitivity
+to the observed value. It provides no evidence of faster discovery.
+
+## Outcome boundary
+
+Use `observe(command, deviation, run_id=...)` for already adjudicated
+offline data. A numeric zero is usable. `None` means a confirmed, charged
+attempt without a usable response. Run IDs must be unique within a search.
+An unexpected command or invalid response leaves the decision pending.
+
+For a [guarded trial](guarded-trial.md), use `observe_trial(result, archive)`
+with the final receipt and an independently verified archive replay.
+A confirmed and recovered attempt flagged for review spends one unit,
+adds no training row and stops the search. Controls belong to the outer
+coordinator. They never enter the candidate set or spend search budget.
+
+An exception, missing receipt or uncertain start requires the caller to
+stop and reconcile the external attempt ledger. A pending decision is
+not permission to resubmit. The in-memory history cannot replace durable
+start records, recovery checks or opening and closing load controls.

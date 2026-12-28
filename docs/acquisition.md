@@ -38,10 +38,10 @@ response. Extra measurement noise alone cannot raise that score.
 
 ## Reproduce the ordering
 
-Pass one forecast per remaining command in a fixed tie order. The caller
-must remove every attempted command, including attempts with unusable
-measurements. It also owns initialization, the trial budget and the
-decision to stop when the pool is empty. The ranker checks the ordered
+Pass one forecast per remaining command in a fixed tie order. The
+[search loop](search.md) removes every attempted command, including
+attempts with unusable measurements. It also handles initialization
+and stops at the trial budget. The ranker checks the ordered
 space, duplicate commands and overlap with usable observations.
 
 The raw score is $z$ in the first two phases, $\log\Phi(z)+\log(b-C(x))$
