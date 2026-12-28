@@ -73,7 +73,7 @@ external Kubernetes clients. A replacement pod can reuse a StatefulSet
 pod name. The expected UID annotation records evidence and Chaos Mesh
 does not enforce it as a selector.
 
-Do not submit saved output. A future executor must recheck the lab and
-target identities under the lock immediately before each operation,
-verify joint exposure on the same pods, and confirm cleanup and recovery.
+Do not submit saved output. The [delay session](delay-session.md) rebuilds
+the plan under the lab lock and checks joint exposure and rule removal.
+Store recovery requires separate checks.
 A failed check stops the preview without producing a partial plan.

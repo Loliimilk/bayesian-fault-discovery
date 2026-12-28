@@ -116,7 +116,9 @@ Require a deployed 2.8.10 release, all expected CRDs established, both
 network APIs served at `v1alpha1`, one available controller, and one
 ready daemon. Check the owner chains, node placement, namespace filter,
 socket mount, desired images and running image IDs. Require zero
-`NetworkChaos` and `PodNetworkChaos` objects across all namespaces.
+`NetworkChaos` objects across all namespaces. A pod may retain an
+[empty, synchronized PodNetworkChaos](delay-session.md#verify-removal).
+The report counts these objects even when they have no rules.
 A discovery error blocks acceptance. Retain the output, including pod UIDs
 and restart counts. Passing this check establishes installation health
 only. A later fault trial needs its own authorization and recovery checks.

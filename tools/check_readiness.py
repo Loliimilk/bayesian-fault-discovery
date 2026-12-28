@@ -16,6 +16,7 @@ from kind_services import ROLES, inventory
 from kind_store import Store, forward
 from kind_telemetry import identity, node_inputs
 from local_env import ROOT
+from network_state import POD_NETWORK, idle_network
 from prometheus_config import INTERVAL, MONITOR, NAME, manifests
 from telemetry import HTTP, RAW, WINDOW, audit, query
 from trial_store import baseline
@@ -49,7 +50,10 @@ def check_no_chaos(lab):
         if name.endswith("chaos.chaos-mesh.org") or name in {
                 "schedules.chaos-mesh.org", "workflows.chaos-mesh.org"}:
             items = json.loads(lab.kube("get", name, "-A", "-o", "json"))["items"]
-            require(not items, f"Possible active experiment: {name}")
+            if name == POD_NETWORK:
+                idle_network(lab, items)
+            else:
+                require(items == [], f"Possible active experiment: {name}")
 
 
 def check_resources(node, counters):

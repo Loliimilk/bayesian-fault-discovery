@@ -10,10 +10,10 @@ import chaos_chart as chart
 from chaos_chart import CONTROLLER, DAEMON, IMAGES, RELEASE, SPACE
 from check_readiness import check_idle
 from kind_databases import clean_revision
+from network_state import POD_NETWORK, idle_network
 
 
 NETWORK = "networkchaos.chaos-mesh.org"
-POD_NETWORK = "podnetworkchaos.chaos-mesh.org"
 INJECT = "chaos-mesh.org/inject"
 # Container runtimes can report the image configuration ID instead of the manifest.
 CONFIG_IDS = {
@@ -171,11 +171,12 @@ def verify_release(lab):
                     "Expected the v1alpha1 network API")
     running = pods(lab)
     check_idle(lab)
-    require(not items(lab, NETWORK, "-A") and not items(lab, POD_NETWORK, "-A"),
-            "Network experiment or per-pod state exists")
+    require(not items(lab, NETWORK, "-A"), "Network experiment exists")
+    states = items(lab, POD_NETWORK, "-A")
+    idle_network(lab, states)
     require(lab.run("status") == uid, "Lab changed during verification")
     return dict(plan(), store_namespace_uid=uid, pods=running, established_crds=len(names),
-                network_chaos=0, pod_network_chaos=0)
+                network_chaos=0, pod_network_chaos=len(states))
 
 
 def install(lab, confirm):

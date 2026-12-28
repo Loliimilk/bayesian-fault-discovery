@@ -91,6 +91,8 @@ namespace opt-in and fault injection to separately authorized work.
 The [delay planner](docs/delay-plans.md) checks each active target against
 the store inventory and previews up to two NetworkChaos resources.
 It never submits them.
+The [delay session](docs/delay-session.md) checks joint exposure and
+conditional cleanup. Its tests use a simulated cluster and clock.
 
 ## Run the store
 

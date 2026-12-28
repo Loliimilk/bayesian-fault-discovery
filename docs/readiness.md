@@ -30,8 +30,9 @@ catalog is an error.
    Check the private kubeconfig, node, namespace UID and checkout ownership.
 2. Reject active, pending or terminating Jobs in the dedicated cluster.
    If Chaos Mesh resource definitions are present, reject existing chaos
-   objects, schedules and workflows across namespaces. A failed discovery
-   request stops the check. Chaos Mesh is optional at this stage.
+   objects, schedules and workflows across namespaces. The sole exception
+   is [verified empty per-pod state](delay-session.md#verify-removal).
+   Failed discovery stops the check. Chaos Mesh is optional at this stage.
 3. Verify six Deployments, five StatefulSets, their Services, endpoints,
    dedicated volumes and the separate monitoring Pod. Require one updated
    replica per controller and an observed generation matching the desired
