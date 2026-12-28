@@ -16,11 +16,11 @@ python3 -B tools/inspect_space.py --ranked-reference
 python3 -B tools/inspect_space.py --targets order payment-db
 ```
 
-| Eligible targets | Singles | Pairs | Nonzero commands |
-|---|---:|---:|---:|
-| All 11 | 55 | 1,375 | 1,430 |
-| Catalog, Inventory, Pricing and Order | 20 | 150 | 170 |
-| Order and Payment DB | 10 | 25 | 35 |
+| Eligible targets | Singles | Pairs | Nonzero commands | Within cost cap |
+|---|---:|---:|---:|---:|
+| All 11 | 55 | 1,375 | 1,430 | 880 |
+| Catalog, Inventory, Pricing and Order | 20 | 150 | 170 | 110 |
+| Order and Payment DB | 10 | 25 | 35 | 25 |
 
 The second command uses the [reference ranking](target-ranking.md).
 The third is a manual example. If you have a [verified control graph](dependency-graph.md),
@@ -66,6 +66,61 @@ For example, delaying Order by 150 ms and Payment DB by 400 ms yields
 produces the same list in the same order. Unknown or repeated names are
 rejected. The Python API rejects off-grid values, floats, booleans,
 shortened vectors and more than two nonzero positions.
+
+## Check intervention cost
+
+The [design](design.md) gives equal weight to the fraction of targets
+affected and the root mean square of normalized delays. Let `n` be the
+full registry size, `k` the number of positive delays, `M = 1500` ms
+and `S` the sum of squared delays in milliseconds squared.
+
+```text
+C  = k / (2n) + sqrt(S / n) / (2M)
+C* = 1 / (2n) + 1 / (2 sqrt(n))
+```
+
+For the store, `n = 11` even if only four targets are eligible. A 150 ms
+delay at Payment costs about 0.060530. One 1,500 ms delay defines the
+inclusive cutoff `C*` of about 0.196210. All singles qualify. The zero
+control costs zero and is excluded from the count of low-cost faults.
+
+For a pair, `C <= C*` reduces to `sqrt(S) <= M (1 - 1/sqrt(n))`.
+Squaring and rearranging gives `g = (n + 1) M² - n S >= 2 M² sqrt(n)`.
+The code checks `g >= 0` before comparing `g² >= 4 n M⁴` with integers.
+This keeps the decision independent of display precision.
+
+On the eleven-target grid, the largest qualifying pair is 800 and 400 ms
+in either order. Two 800 ms delays exceed the cap, as does any pair with
+a 1,500 ms delay. Each unordered pair of targets therefore contributes
+`4 × 4 - 1 = 15` qualifying assignments. This gives `55 + 55 × 15 = 880`
+for the full set and `20 + 6 × 15 = 110` for the reference filter.
+
+The summary reports `cost_cap` and `within_cap` counts. With `--commands`,
+each row includes its `cost` and a Boolean `within_cap`. Both sides of the
+cutoff remain available to search. These numbers characterize planned
+interventions. They cannot establish whether a request will fail.
+
+## Export controller input
+
+Keep the command in integer milliseconds for identity, scoring and trial
+records. Only call `delays_seconds` at the controller boundary. It returns
+a fresh map containing every requested target, including inactive zeros.
+Omitting the selection returns all eleven keys. Dropping an active target
+raises an error. This example runs offline from the repository root.
+
+```python
+import sys
+sys.path.insert(0, "tools")
+from inspect_space import store_space
+from fault_discovery.fault_space import DelayCommand
+
+space = store_space()
+command = DelayCommand(space, (0, 0, 400, 0, 1500, 0, 0, 0, 0, 0, 0))
+selected = ["catalog", "inventory", "pricing", "order"]
+assert command.delays_seconds(selected) == {
+    "catalog": 0.0, "inventory": 0.4, "pricing": 0.0, "order": 1.5,
+}
+```
 
 ## Compare two lists
 

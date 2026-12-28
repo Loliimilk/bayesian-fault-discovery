@@ -82,6 +82,9 @@ keeps 87.5% of the centrality score. The main comparison keeps all eleven target
 The [delay space](docs/delay-space.md) contains 1,430 unique nonzero
 commands, or 170 with the reference filter. Both use the same eleven
 positions and a separate zero-delay control.
+The [intervention cost](docs/delay-space.md#check-intervention-cost) uses
+all eleven positions in either case. The same threshold covers 880 full
+commands and 110 of the 170 in the filtered set.
 
 ## Run the store
 
@@ -130,6 +133,7 @@ python -B tools/rank_targets.py reference
 python -B tests/test_centrality.py -v
 python -B tools/inspect_space.py
 python -B tests/test_fault_space.py -v
+python -B tests/test_intervention_cost.py -v
 python -B tests/test_bootstrap_kind.py -v
 python -B tests/test_kind_databases.py -v
 python -B tests/test_kind_store.py -v

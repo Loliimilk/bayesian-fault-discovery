@@ -38,14 +38,18 @@ def resolve(space, args):
 
 
 def row(command):
-    return {"command_id": command.command_id, "delays_ms": command.delays_ms}
+    return {"command_id": command.command_id, "delays_ms": command.delays_ms,
+            "cost": command.cost, "within_cap": command.within_cap}
 
 
 def describe(space, selected, source):
     digest = sha256()
     observed = [0, 0, 0]
+    qualifying = [0, 0, 0]
     for command in space.commands(selected):
         observed[command.active_count] += 1
+        if command.within_cap:
+            qualifying[command.active_count] += 1
         digest.update((command.command_id + "\n").encode("ascii"))
     expected = counts(len(selected))
     require(observed == [0, expected["singles"], expected["pairs"]], "Unexpected command counts")
@@ -53,6 +57,8 @@ def describe(space, selected, source):
         "version": VERSION, "profile": space.profile, "target_order": space.target_order,
         "levels_ms": LEVELS_MS, "max_active": MAX_ACTIVE, "selection_source": source,
         "selected": selected, "counts": expected, "control": row(space.control),
+        "cost_cap": space.cost_cap,
+        "within_cap": {"singles": qualifying[1], "pairs": qualifying[2], "total": sum(qualifying)},
         "ordered_ids_sha256": digest.hexdigest(),
     }
 
