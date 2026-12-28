@@ -117,6 +117,9 @@ it prioritizes uncertainty about the underlying response.
 The [search loop](docs/search.md) updates the model after usable trials,
 tracks spent attempts and compares each model choice with two references
 from the first fit. The example runs offline.
+The [random search baseline](docs/search.md#random-search-without-replacement)
+draws from the same 1,430 commands without replacement. You can inspect
+the entire planned sequence before collecting any outcomes.
 The [campaign coordinator](docs/search-campaign.md) journals decisions
 and outcomes under one lab lock. Both load controls must pass before
 a search can be included in a comparison.

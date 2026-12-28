@@ -1,8 +1,44 @@
-# A fixed budget for Bayesian search
+# A fixed budget for Bayesian and random search
 
-[ClientSearch](../apps/optimizer/src/fault_discovery/search.py) chooses one
-delay command at a time. It keeps decisions and outcomes in memory. It does
-not submit Kubernetes Jobs, inject delays or authorize a trial.
+[ClientSearch and RandomSearch](../apps/optimizer/src/fault_discovery/search.py)
+choose one delay command at a time. Each keeps its own decisions and
+outcomes in memory. Neither submits Kubernetes Jobs or authorizes a trial.
+
+## Random search without replacement
+
+Random search draws a uniform permutation of the same nonzero commands
+used by Bayesian search. It follows that order for the entire budget.
+No forecast, score or cost changes which command comes next. A breach
+on the first attempt still leaves the rest of the budget available.
+
+The sampling unit is a complete command. The store has 55 single-target
+commands and 1,375 pairs. A uniform draw therefore selects a pair with
+probability 1,375/1,430 (about 96.2%). Giving singles and pairs equal
+probability would change the baseline. Each command has probability
+`B / 1430` of appearing in the first `B` planned positions. A safety stop
+can shorten the sequence actually measured.
+
+To print an offline plan, activate the [optimizer environment](gaussian-process.md#run-the-tests)
+or use the [container](optimizer-job.md#offline-use) from the repository root.
+
+```sh
+python -B -m fault_discovery --plan-client-random --budget 6 --random-seed 73
+bash apps/optimizer/run-in-container.sh --plan-client-random --budget 6 --random-seed 73
+```
+
+The JSON report has `plan_only: true`. Each step lists its position,
+command ID, full delay vector, active targets, cost and cost-cap flag.
+`order_sha256` covers the ordered command IDs for the full grid.
+Increasing the budget with the same seed extends the prefix. This
+command neither records measurements nor schedules Kubernetes Jobs.
+
+For a comparison, assign independent seeds to the methods in advance.
+Reusing a seed would couple the random prefix to the Bayesian start.
+The caller supplies each seed. Start each search with a fresh instance
+of `RandomSearch(space, budget=B, seed=seed)`. Both policies use the same
+[outcome rules](#outcome-boundary). A random decision has phase
+`random`, no training indices and no fitted model. The live campaign
+launcher currently supports controls and Bayesian search only.
 
 ## Order and budget
 
@@ -14,24 +50,26 @@ others. Costs and model coordinates always refer to the full registry.
 Keep the actual order, seed, registry, package versions and model settings
 with any run that must be reproducible.
 
-The policy can exhaust a pool for testing. A comparison of search
+Either policy can exhaust a pool. A comparison of search
 efficiency should leave untried commands. For the [store](design.md#search-comparison)
 use a common budget below 1,430 for the full-grid comparison and at most
 170 when comparing full and filtered search.
 
-1. Call `suggest()` for a decision. Repeated calls return the same pending
-   decision without charging any attempts.
-2. Use the seeded order until two usable responses are available. Each
-   confirmed fault attempt removes its command permanently, even when the
-   measurement is unusable.
-3. On the next request, fit the [Gaussian process](gaussian-process.md) to
+Call `suggest()` for a decision. Repeated calls return the same pending
+decision without charging any attempts. Each confirmed fault attempt
+removes its command permanently, even when the measurement is unusable.
+Both methods continue after a breach. At the budget limit `suggest()`
+returns `None`. A guarded result requiring review also stops recommendations.
+
+## Bayesian decisions
+
+1. Use the seeded order until two usable responses are available.
+2. On the next request, fit the [Gaussian process](gaussian-process.md) to
    usable observations only. Apply the [ranking rules](acquisition.md) to
    the remaining commands. The decision records the one-based indices of
    usable attempts, the phase, pool sizes, best breach cost and winning
    forecast. During initialization the indices identify usable responses
    so far and the forecast is absent.
-4. Continue after a breach. At the budget limit `suggest()` returns `None`.
-   A guarded result requiring review also stops recommendations.
 
 ## What changed after an update?
 

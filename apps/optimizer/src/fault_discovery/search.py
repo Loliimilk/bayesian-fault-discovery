@@ -1,4 +1,5 @@
-"""One in-memory Bayesian search over a fixed set of delay commands."""
+"""Budgeted Bayesian and random search over a fixed set of delay commands."""
+from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
 import numpy as np
@@ -60,21 +61,19 @@ def _initial_model(rows, pool, params):
     return FirstModel(forecasts, head + tuple(f.command for f in tail)), ranking
 
 
-class ClientSearch:
-    """Single-writer policy. Only a confirmed attempt can advance the search."""
+class _SeededSearch(ABC):
+    """One ledger and one pending decision per independent search."""
 
-    def __init__(self, params: GPParameters, *, budget: int, seed: int, targets=None):
-        if not isinstance(params, GPParameters):
-            raise ValueError("Expected fixed GP parameters")
-        self._targets = params.space.selection(targets)
-        self._order = permutation(params.space, seed=seed, targets=self._targets)
+    def __init__(self, space: DelaySpace, *, budget: int, seed: int, targets=None):
+        if not isinstance(space, DelaySpace):
+            raise ValueError("Expected a delay space")
+        self._targets = space.selection(targets)
+        self._order = permutation(space, seed=seed, targets=self._targets)
         if type(budget) is not int or not 1 <= budget <= len(self._order):
             raise ValueError("Budget must fit the selected set of nonzero commands")
-        self._params = params
         self._budget = budget
         self._seed = seed
         self._attempts: list[Attempt] = []
-        self._first: FirstModel | None = None
         self._pending: Decision | None = None
 
     @property
@@ -90,16 +89,8 @@ class ClientSearch:
         return self._targets
 
     @property
-    def params(self) -> GPParameters:
-        return self._params
-
-    @property
     def order(self) -> tuple[DelayCommand, ...]:
         return self._order
-
-    @property
-    def first_model(self) -> FirstModel | None:
-        return self._first
 
     @property
     def attempts(self) -> tuple[Attempt, ...]:
@@ -120,31 +111,12 @@ class ClientSearch:
             return self._pending
         if len(self._attempts) >= self.budget or (self._attempts and self._attempts[-1].review_required):
             return None
-        pool = self.remaining
-        rows = self.observations
-        training = tuple(i for i, a in enumerate(self._attempts, 1) if a.observation is not None)
-        if len(rows) < 2:
-            best = rows[0].command.cost if rows and rows[0].deviation > 0 else None
-            self._pending = Decision(pool[0], "start", training, len(pool), len(pool), best)
-            return self._pending
-
-        if self._first is None:
-            self._first, ranking = _initial_model(rows, pool, self.params)
-            frozen = self._first.order[0]
-            shadow = ranking.winner
-        else:
-            untried = set(pool)
-            frozen = next(c for c in self._first.order if c in untried)
-            original = tuple(f for f in self._first.predictions if f.command in untried)
-            # Same incumbent and eligible set, changing only the posterior.
-            reference = rank_candidates(rows, original)
-            shadow = reference.winner
-            ranking = reference if len(rows) == 2 else rank_candidates(
-                rows, predict(rows, pool, self.params))
-        self._pending = Decision(
-            ranking.winner.prediction.command, ranking.phase, training, len(pool),
-            len(ranking.ordered), ranking.best_cost, ranking.winner, ranking.ties, frozen, shadow)
+        self._pending = self._choose()
         return self._pending
+
+    @abstractmethod
+    def _choose(self) -> Decision:
+        """Choose a command after the budget and review gates pass."""
 
     def observe(self, command: DelayCommand, deviation: float | None, *, run_id: str) -> None:
         """Record one already adjudicated offline outcome. None spends one attempt."""
@@ -174,3 +146,57 @@ class ClientSearch:
         row = None if deviation is None else Observation(command, deviation)
         self._attempts.append(Attempt(run_id, self._pending, row, review))
         self._pending = None
+
+
+class RandomSearch(_SeededSearch):
+    """Uniform sampling without replacement, independent of trial scores."""
+
+    def _choose(self) -> Decision:
+        index = len(self._attempts)
+        left = len(self.order) - index
+        return Decision(self.order[index], "random", training=(), remaining=left,
+                        eligible=left, best_cost=None)
+
+
+class ClientSearch(_SeededSearch):
+    """Bayesian search with a seeded start and two first-fit references."""
+
+    def __init__(self, params: GPParameters, *, budget: int, seed: int, targets=None):
+        if not isinstance(params, GPParameters):
+            raise ValueError("Expected fixed GP parameters")
+        super().__init__(params.space, budget=budget, seed=seed, targets=targets)
+        self._params = params
+        self._first: FirstModel | None = None
+
+    @property
+    def params(self) -> GPParameters:
+        return self._params
+
+    @property
+    def first_model(self) -> FirstModel | None:
+        return self._first
+
+    def _choose(self) -> Decision:
+        pool = self.remaining
+        rows = self.observations
+        training = tuple(i for i, a in enumerate(self._attempts, 1) if a.observation is not None)
+        if len(rows) < 2:
+            best = rows[0].command.cost if rows and rows[0].deviation > 0 else None
+            return Decision(pool[0], "start", training, len(pool), len(pool), best)
+
+        if self._first is None:
+            self._first, ranking = _initial_model(rows, pool, self.params)
+            frozen = self._first.order[0]
+            shadow = ranking.winner
+        else:
+            untried = set(pool)
+            frozen = next(c for c in self._first.order if c in untried)
+            original = tuple(f for f in self._first.predictions if f.command in untried)
+            # Same incumbent and eligible set, changing only the posterior.
+            reference = rank_candidates(rows, original)
+            shadow = reference.winner
+            ranking = reference if len(rows) == 2 else rank_candidates(
+                rows, predict(rows, pool, self.params))
+        return Decision(
+            ranking.winner.prediction.command, ranking.phase, training, len(pool),
+            len(ranking.ordered), ranking.best_cost, ranking.winner, ranking.ties, frozen, shadow)
