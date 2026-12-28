@@ -1,0 +1,7 @@
+**
+!apps/optimizer/requirements.lock
+!apps/optimizer/src/fault_discovery/*.py
+!contracts/run.schema.json
+!contracts/targets.json
+!tests/fixtures/store-11-v1.graph.json
+!examples/search.json

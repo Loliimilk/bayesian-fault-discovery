@@ -90,7 +90,10 @@ class Campaign(unittest.TestCase):
         command = campaign.pd.DelayCommand(PARAMS.space, tuple(plan["delays_ms"]))
         fault = bool(command.active_count)
         i = len(self.calls)
-        step, = self.folder.glob(f"{i:04d}-*")
+        if (self.root / "runs/searches").exists():
+            step, = self.folder.glob(f"{i:04d}-*")
+        else:
+            step = self.root / "runs/optimizer-controls" / run_id
         decision = read(step / "decision.json")
         self.assertEqual(decision["command_id"], command.command_id)
         self.assertEqual(decision["run_id"], run_id)
@@ -127,6 +130,30 @@ class Campaign(unittest.TestCase):
         if self.failure == "replay" and len(self.calls) == 2:
             self.archive["score"]["manifest_sha256"] = "foreign"
         return self.archive
+
+    def test_standalone_control_replays_under_lock_without_a_search(self):
+        def control(lab, step, search, role):
+            self.assertTrue(self.locked)
+            self.assertIsNone(search)
+            self.assertEqual(role, "control")
+            return PARAMS.space.control
+
+        result = campaign.run_control("default", optimizer=control, seed=42, opt_in=NAMESPACE,
+                                      confirm="create-and-restore-test-orders")
+        self.assertTrue(result["control_pass"])
+        self.assertEqual(result["budget_units"], 0)
+        self.assertFalse((self.root / "runs/searches").exists())
+        self.preview.assert_not_called()
+        self.replay.assert_called_once()
+
+    def test_optimizer_mismatch_stops_before_fault_admission(self):
+        propose = Mock(return_value=PARAMS.space.control)
+        with self.assertRaisesRegex(CheckError, "Unverified optimizer"):
+            self.launch(optimizer=propose)
+        self.assertEqual([call.args[-1] for call in propose.call_args_list], ["opening", "fault"])
+        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(read(self.folder / "interrupted.json")["spent"], 0)
+        self.preview.assert_not_called()
 
     def test_bracketing_controls_and_early_hit_do_not_shorten_search(self):
         self.responses[1] = (HEALTHY, SLOW)

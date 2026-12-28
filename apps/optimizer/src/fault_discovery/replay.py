@@ -118,7 +118,7 @@ def _ranked(candidate):
                 score=candidate.score, sort_key=candidate.sort_key)
 
 
-def _decision(pick):
+def decision_snapshot(pick):
     if pick is None:
         return None
     return dict(phase=pick.phase, training=list(pick.training), remaining=pick.remaining,
@@ -127,7 +127,7 @@ def _decision(pick):
                 frozen=pick.frozen.command_id if pick.frozen else None)
 
 
-def _verify_decision(saved, actual):
+def verify_decision(saved, actual):
     if actual is None:
         _exact(saved, None, "control decision")
         return
@@ -160,13 +160,13 @@ def replay(data):
     for index, (role, step) in enumerate(zip(roles, steps, strict=True)):
         pick = search.suggest() if role == "fault" else None
         command = pick.command if pick else search.params.space.control
-        decision = _decision(pick)
+        decision = decision_snapshot(pick)
         run_id = f"fault-{index:03d}" if pick else role
         _require(set(step) == {"run_id", "role", "command_id", "delays_ms", "cost", "decision",
                                "window_ms", "operations", "expected"}, "Invalid step fields")
         _exact([step["run_id"], step["role"], step["command_id"], step["delays_ms"], step["cost"]],
                [run_id, role, command.command_id, command.delays_ms, command.cost], "command or cost")
-        _verify_decision(step["decision"], decision)
+        verify_decision(step["decision"], decision)
         _exact(step["window_ms"], [5000, 45000], "window relative to the anchor")
         ops = step["operations"]
         _require(set(ops) == {"browse", "checkout"}, "Expected both client operations")

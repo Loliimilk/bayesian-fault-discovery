@@ -6,7 +6,8 @@ exclusive lab lock covers the whole series. Each step still needs fresh
 readiness, client evidence, cleanup and recovery. No second search or
 single trial can acquire the same lock in between.
 
-This is an internal Python interface. There is no campaign launch command.
+The [Kind launcher](optimizer-job.md) runs each calculation in a separate
+Job and checks its export against the host before admitting a trial.
 The offline tests simulate the lab. Physical use requires the full-stack
 [qualification checks](design.md#recovery), explicit store opt-in and
 confirmation of the test writes and restoration. For every fault the
@@ -49,6 +50,7 @@ flushes the bytes and publishes each file without replacing an earlier one.
 | --- | --- |
 | `search.json` | Before the opening control. Records the revision, namespace UID, graph reference, registry, selection, seed, permutation, package versions, GP parameters and budget. |
 | `first-model.json` | Before the first model-guided attempt, if reached. Contains the initial forecasts and complete frozen ordering. |
+| `NNNN-role/optimizer/` | With the Kind launcher, contains the request, resource UIDs, response and verification receipt before admission. |
 | `NNNN-role/decision.json` | Before admission. Binds the run ID and vector to the role, spent budget and decision, including reference choices when available. |
 | `NNNN-role/preview.json` | Before review of a nonzero delay. |
 | `NNNN-role/admission.json` | After readiness and any required review, before handing off to the guarded trial. |

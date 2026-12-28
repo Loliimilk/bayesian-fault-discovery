@@ -120,6 +120,9 @@ from the first fit. The example runs offline.
 The [campaign coordinator](docs/search-campaign.md) journals decisions
 and outcomes under one lab lock. Both load controls must pass before
 a search can be included in a comparison.
+The [optimizer image and Kind launcher](docs/optimizer-job.md) separate
+offline replay from live measurements. Preview either mode without a
+cluster. Each live decision uses a short-lived, unprivileged Job.
 
 ## Run the store
 

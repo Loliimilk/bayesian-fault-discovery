@@ -1,4 +1,4 @@
-"""One locked, journaled Bayesian search. No command-line launch or automatic retry."""
+"""Locked, journaled measurements without automatic retry."""
 from dataclasses import asdict
 import json
 import platform
@@ -100,19 +100,43 @@ def _start_state(run_id):
     return "not_submitted"
 
 
-def _open(config):
+def check_searches():
     root = rr.safe_path(rr.ROOT, "runs/searches")
     if root.exists():
         for prior in root.iterdir():
             require(prior.is_dir() and not prior.is_symlink() and not (prior / "interrupted.json").exists()
                     and rr.safe_path(prior, "summary.json").is_file(), "Unfinished search requires review")
-    folder = root / str(uuid4())
+    return root
+
+
+def _open(config):
+    folder = check_searches() / str(uuid4())
     folder.mkdir(mode=0o700, parents=True, exist_ok=False)
     gt.write(folder, "search", config)
     return folder
 
 
-def run(context, params, *, seed, budget, targets=None, review, opt_in, confirm):
+def run_control(context, *, optimizer, seed, opt_in, confirm):
+    """Run one guarded zero-delay measurement without opening a search budget."""
+    require(opt_in == NAMESPACE and confirm == "create-and-restore-test-orders",
+            "Explicit trial opt-in required")
+    require(type(seed) is int and 0 <= seed < 2**32, "Expected an unsigned 32-bit seed")
+    space = pd.store_space()
+    with locked_lab(context, check_resources=True, existing_only=True) as lab:
+        gt.check_previous()
+        check_searches()
+        config = dict(source=rr.source(), namespace_uid=lab.run("status"), seed=seed)
+        run_id = rr.initialize(seed, list(space.control.delays_ms))
+        folder = rr.safe_path(rr.ROOT, "runs/optimizer-controls/" + run_id)
+        command = optimizer(lab, folder, None, "control")
+        require(command == space.control, "Only a zero-delay control is allowed")
+        gt.write(folder, "decision", dict(run_id=run_id, role="control", command_id=command.command_id,
+                                          delays_ms=command.delays_ms, spent=0, utc=rr.utc()))
+        result, _ = _trial(lab, folder, config, run_id, command, None, opt_in, confirm)
+        return result
+
+
+def run(context, params, *, seed, budget, targets=None, review, opt_in, confirm, optimizer=None):
     """Run a new series. The reviewer must return each independently approved digest."""
     require(opt_in == NAMESPACE and confirm == "create-and-restore-test-orders" and callable(review),
             "Explicit trial opt-in and preview review required")
@@ -130,13 +154,15 @@ def run(context, params, *, seed, budget, targets=None, review, opt_in, confirm)
         try:
             roles = ["opening"] + ["fault"] * budget + ["closing"]
             for index, role in enumerate(roles):
+                step = folder / f"{index:04d}-{role}"
                 previous_model = search.first_model
+                proposed = optimizer(lab, step, search, role) if optimizer else None
                 decision = search.suggest() if role == "fault" else None
                 require(role != "fault" or decision is not None, "Missing search decision")
                 command = decision.command if decision else space.control
+                require(optimizer is None or proposed == command, "Unverified optimizer decision")
                 run_id = rr.initialize(seed, list(command.delays_ms))
                 pending = (role, run_id)
-                step = folder / f"{index:04d}-{role}"
                 if previous_model is None and search.first_model is not None:
                     gt.write(folder, "first-model", asdict(search.first_model))
                 gt.write(step, "decision", dict(run_id=run_id, role=role, utc=rr.utc(),

@@ -66,7 +66,8 @@ class ClientSearch:
     def __init__(self, params: GPParameters, *, budget: int, seed: int, targets=None):
         if not isinstance(params, GPParameters):
             raise ValueError("Expected fixed GP parameters")
-        self._order = permutation(params.space, seed=seed, targets=targets)
+        self._targets = params.space.selection(targets)
+        self._order = permutation(params.space, seed=seed, targets=self._targets)
         if type(budget) is not int or not 1 <= budget <= len(self._order):
             raise ValueError("Budget must fit the selected set of nonzero commands")
         self._params = params
@@ -83,6 +84,10 @@ class ClientSearch:
     @property
     def seed(self) -> int:
         return self._seed
+
+    @property
+    def targets(self) -> tuple[str, ...]:
+        return self._targets
 
     @property
     def params(self) -> GPParameters:
