@@ -66,11 +66,13 @@ class TrialTests(unittest.TestCase):
         thread.start()
         try:
             self.assertTrue(entered.wait(2))
+            self.assertEqual(server.activity(None, None), (200, {"accepted": 1, "in_flight": 1}))
             self.assertFalse(closed.wait(0.1))
         finally:
             release.set()
             thread.join(3)
         self.assertTrue(closed.is_set())
+        self.assertEqual(server.activity(None, None), (200, {"accepted": 1, "in_flight": 0}))
         server.shutdown_request.assert_called_once()
 
     def test_hashes_include_all_stock_and_derived_ids(self):

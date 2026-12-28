@@ -5,7 +5,7 @@ import json
 import re
 import signal
 import sys
-from threading import Thread
+from threading import Lock, Thread
 from urllib.parse import parse_qs, urlsplit
 
 from store_metrics import Metrics, ROUTE_HEADER
@@ -211,12 +211,42 @@ class DrainingServer(ThreadingHTTPServer):
     # server_close joins accepted API requests, including slow downstream calls.
     daemon_threads = False
 
+    def __init__(self, *args, **kwargs):
+        self.activity_lock = Lock()
+        self.accepted = self.in_flight = 0
+        super().__init__(*args, **kwargs)
+
+    def process_request(self, request, client_address):
+        with self.activity_lock:
+            self.accepted += 1
+            self.in_flight += 1
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self.finished()
+            raise
+
+    def finished(self):
+        with self.activity_lock:
+            self.in_flight -= 1
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.finished()
+
+    def activity(self, query, body):
+        with self.activity_lock:
+            return 200, {"accepted": self.accepted, "in_flight": self.in_flight}
+
 
 def serve(service, routes, ready):
     metrics = Metrics(service)
     probes = management_routes(service, ready, metrics)
     with DrainingServer(("", 8080), handler_for(routes, metrics)) as api, \
             ThreadingHTTPServer(("", 9090), handler_for(probes)) as admin:
+        probes["GET", "/activity"] = api.activity
         # shutdown must run on a different thread from serve_forever.
         def stop(signum, frame):
             Thread(target=api.shutdown, daemon=True).start()

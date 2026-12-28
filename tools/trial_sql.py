@@ -1,4 +1,4 @@
-"""One locked psql transaction per owner in a fresh local trial project."""
+"""One locked psql transaction per owner in a dedicated local trial."""
 from contextlib import contextmanager
 import json
 import re
@@ -9,12 +9,16 @@ from local_env import DATABASES
 from trial_store import JOURNALS, KEYS, fixtures
 
 
-@contextmanager
 def transaction(container, owner, tables):
     require(owner in DATABASES and re.fullmatch("[0-9a-f]{64}", container), "Unknown database")
-    require(tables and set(tables) <= KEYS.keys(), "Unknown tables")
-    command = ["docker", "exec", "-i", "--user", "postgres", container, "psql",
-               "-XqAt", "-v", "ON_ERROR_STOP=1", "-d", owner]
+    return locked_psql(["docker", "exec", "-i", "--user", "postgres", container, "psql"], owner, tables)
+
+
+@contextmanager
+def locked_psql(prefix, owner, tables, *, allow_reads=False):
+    require(owner in DATABASES and tables and set(tables) <= KEYS.keys(), "Unknown database or tables")
+    lock_mode = "SHARE ROW EXCLUSIVE" if allow_reads else "ACCESS EXCLUSIVE"
+    command = [*prefix, "-XqAt", "-v", "ON_ERROR_STOP=1", "-d", owner]
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=subprocess.DEVNULL) as proc:
         def query(sql):
@@ -35,7 +39,7 @@ def transaction(container, owner, tables):
                 SET LOCAL lock_timeout = '4s';
                 SET LOCAL statement_timeout = '15s';
                 SET LOCAL idle_in_transaction_session_timeout = '90s';
-                LOCK TABLE {names} IN ACCESS EXCLUSIVE MODE;
+                LOCK TABLE {names} IN {lock_mode} MODE;
                 SELECT jsonb_build_object(
                     'db', current_database(), 'role', current_user,
                     'owner', (SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname=current_database()),

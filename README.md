@@ -93,6 +93,9 @@ the store inventory and previews up to two NetworkChaos resources.
 It never submits them.
 The [delay session](docs/delay-session.md) checks joint exposure and
 conditional cleanup. Its tests use a simulated cluster and clock.
+The [recovery guard](docs/cooldown.md) reconciles captured checkouts,
+verifies the restored fixture and requires 13 consecutive healthy
+observations plus a final check before the next start.
 
 ## Run the store
 
