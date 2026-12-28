@@ -88,6 +88,9 @@ commands and 110 of the 170 in the filtered set.
 The [optional Chaos Mesh installer](docs/chaos-mesh.md) checks the 2.8.10
 Helm chart and the dedicated Kind context before installation. It leaves
 namespace opt-in and fault injection to separately authorized work.
+The [delay planner](docs/delay-plans.md) checks each active target against
+the store inventory and previews up to two NetworkChaos resources.
+It never submits them.
 
 ## Run the store
 
