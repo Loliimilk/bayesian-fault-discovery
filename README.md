@@ -21,6 +21,13 @@ for network delays, and Prometheus for diagnostics. The
 [experiment design](docs/design.md) explains how to score each operation,
 compare search methods and check recovery.
 
+## Try the search offline
+
+[Replay six synthetic decisions](docs/search-replay.md) with Python and
+the locked numerical packages. The example shows how an observed breach
+changes the next choice, from seeking a first breach to finding one at
+lower cost. It needs no Docker engine, cluster or credentials.
+
 ## Project status
 
 The [service contracts](contracts/README.md) define the target order,

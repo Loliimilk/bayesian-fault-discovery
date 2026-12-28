@@ -102,3 +102,4 @@ not permission to resubmit. The in-memory history cannot replace durable
 start records, recovery checks or opening and closing load controls.
 The [campaign coordinator](search-campaign.md) journals these decisions
 and enforces the control and stop rules across trials.
+For a complete example with both controls, [replay the synthetic search](search-replay.md).
