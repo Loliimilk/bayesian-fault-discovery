@@ -85,6 +85,9 @@ positions and a separate zero-delay control.
 The [intervention cost](docs/delay-space.md#check-intervention-cost) uses
 all eleven positions in either case. The same threshold covers 880 full
 commands and 110 of the 170 in the filtered set.
+The [optional Chaos Mesh installer](docs/chaos-mesh.md) checks the 2.8.10
+Helm chart and the dedicated Kind context before installation. It leaves
+namespace opt-in and fault injection to separately authorized work.
 
 ## Run the store
 
@@ -134,6 +137,8 @@ python -B tests/test_centrality.py -v
 python -B tools/inspect_space.py
 python -B tests/test_fault_space.py -v
 python -B tests/test_intervention_cost.py -v
+python -B tools/kind_chaos.py plan
+python -B tests/test_kind_chaos.py -v
 python -B tests/test_bootstrap_kind.py -v
 python -B tests/test_kind_databases.py -v
 python -B tests/test_kind_store.py -v

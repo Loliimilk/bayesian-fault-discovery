@@ -1,0 +1,27 @@
+# Only for the disposable, single-node bfd-lab cluster.
+clusterScoped: true
+enableProfiling: false
+
+images:
+  registry: ghcr.io
+
+controllerManager:
+  replicaCount: 1
+  enableFilterNamespace: true
+  leaderElection:
+    enabled: false
+  image:
+    tag: "v2.8.10@sha256:1bb004def7fd780bd2d6e926dd09d737ca4b19832ed4a51c6daaa7dcba4bf1bd"
+
+chaosDaemon:
+  runtime: containerd
+  socketPath: /run/containerd/containerd.sock
+  image:
+    tag: "v2.8.10@sha256:6a41fb68faebc2a5d98c23b54ddd48b6293bfcb930e95eab7c78997df808bde6"
+
+dashboard:
+  create: false
+dnsServer:
+  create: false
+prometheus:
+  create: false
