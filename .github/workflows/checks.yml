@@ -53,7 +53,7 @@ jobs:
         run: python -B -m unittest discover -s tests -v
 
       - name: Install pinned numerical packages
-        run: python -m pip install --require-hashes --only-binary=:all: -r apps/optimizer/requirements.lock
+        run: 'python -m pip install --require-hashes --only-binary=:all: -r apps/optimizer/requirements.lock'
 
       - name: Test client scoring and Gaussian process predictions
         env:
