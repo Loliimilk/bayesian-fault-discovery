@@ -3,8 +3,8 @@
 The [model](../apps/optimizer/src/fault_discovery/gaussian_process.py)
 estimates the probability of a breach in the next usable trial at each
 requested [delay command](delay-space.md). A forecast does not count
-as a discovery. Discovery requires an observed breach. Candidate ranking
-and the search budget belong to the search policy.
+as a discovery. Discovery requires an observed breach. The
+[ranking policy](acquisition.md) uses the forecasts to order untried commands.
 
 ## Training evidence
 

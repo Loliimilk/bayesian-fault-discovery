@@ -104,6 +104,9 @@ The [Gaussian process](docs/gaussian-process.md) estimates the probability
 that either route will breach its SLO in the next usable trial. Its tests
 cross-check all 1,430 commands against an independent numerical calculation.
 The initial length scales and noise variance still need calibration.
+[Candidate ranking](docs/acquisition.md) uses these forecasts to seek a
+first breach, then a lower-cost breach. When no cheaper command remains,
+it prioritizes uncertainty about the underlying response.
 
 ## Run the store
 
