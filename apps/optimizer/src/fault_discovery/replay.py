@@ -1,4 +1,5 @@
 """Read-only search plans and replay of a synthetic two-route search."""
+from collections import Counter
 from hashlib import sha256
 import json
 from math import isclose, isfinite
@@ -10,7 +11,8 @@ from .client_capture import SLOTS
 from .client_score import DEADLINE_MS, Window, score_trial
 from .fault_space import DelaySpace, LEVELS_MS, MAX_ACTIVE, counts
 from .gaussian_process import GPParameters
-from .search import ClientSearch, RandomSearch
+from .grid import BLOCK_SIZE, DOSES_MS, TRAVERSAL
+from .search import ClientSearch, GridSearch, RandomSearch
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -71,27 +73,62 @@ def _describe(space, graph, search):
     return dict(profile=space.profile, graph=graph, target_order=space.target_order,
                 levels_ms=LEVELS_MS, counts=counts(len(space.target_order)),
                 cost_cap=space.cost_cap, within_cap=sum(c.within_cap for c in search.order),
-                budget=search.budget, seed=search.seed, generator="PCG64",
+                budget=search.budget,
                 order_sha256=sha256(_encode([c.command_id for c in search.order])).hexdigest(),
                 first_command=search.order[0].command_id, first_delays_ms=_active(search.order[0]))
 
 
 def describe(budget, seed):
     space, graph = reference()
-    return _describe(space, graph, ClientSearch(GPParameters(space), budget=budget, seed=seed))
+    search = ClientSearch(GPParameters(space), budget=budget, seed=seed)
+    return dict(seed=search.seed, generator="PCG64", **_describe(space, graph, search))
+
+
+def _steps(search):
+    return [
+        dict(position=i, command_id=c.command_id, delays_ms=c.delays_ms,
+             active_delays_ms=_active(c), cost=c.cost, within_cap=c.within_cap)
+        for i, c in enumerate(search.order[:search.budget], 1)
+    ]
 
 
 def random_plan(budget, seed):
     """List a fixed prefix without recording outcomes or spending attempts."""
     space, graph = reference()
     search = RandomSearch(space, budget=budget, seed=seed)
-    steps = [
-        dict(position=i, command_id=c.command_id, delays_ms=c.delays_ms,
-             active_delays_ms=_active(c), cost=c.cost, within_cap=c.within_cap)
-        for i, c in enumerate(search.order[:search.budget], 1)
-    ]
     return dict(format="random-plan-v1", plan_only=True, policy="random", numpy=np.__version__,
-                steps=steps, **_describe(space, graph, search))
+                seed=search.seed, generator="PCG64", steps=_steps(search), **_describe(space, graph, search))
+
+
+def _prefixes(space, steps):
+    """Count commands for costs, and individual active coordinates for targets and doses."""
+    targets = dict.fromkeys(space.target_order, 0)
+    doses = dict.fromkeys(LEVELS_MS[1:], 0)
+    costs = Counter()
+    singles = within_cap = 0
+    for step in steps:
+        n = step["position"]
+        active = step["active_delays_ms"]
+        singles += len(active) == 1
+        within_cap += step["within_cap"]
+        costs[step["cost"]] += 1
+        for target, ms in active.items():
+            targets[target] += 1
+            doses[ms] += 1
+        if n in (1, 5, 6, 13, len(steps)) or n % BLOCK_SIZE == 0:
+            yield dict(size=n, singles=singles, pairs=n - singles, within_cap=within_cap,
+                       by_target=targets.copy(), by_delay_ms=doses.copy(),
+                       by_cost=[dict(cost=c, count=costs[c]) for c in sorted(costs)])
+
+
+def grid_plan(budget):
+    """Describe the deterministic prefix, including its exposure to different costs."""
+    space, graph = reference()
+    search = GridSearch(space, budget=budget)
+    steps = _steps(search)
+    return dict(format="grid-plan-v1", plan_only=True, policy="grid", traversal=TRAVERSAL,
+                dose_order_ms=DOSES_MS, block_size=BLOCK_SIZE, steps=steps,
+                prefixes=list(_prefixes(space, steps)), **_describe(space, graph, search))
 
 
 def _search(config):

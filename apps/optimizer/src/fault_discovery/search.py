@@ -1,4 +1,4 @@
-"""Budgeted Bayesian and random search over a fixed set of delay commands."""
+"""Budgeted Bayesian, random and grid search over the same delay commands."""
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
@@ -7,6 +7,7 @@ import numpy as np
 from .acquisition import SCORE_DECIMALS, RankedCandidate, rank_candidates
 from .fault_space import DelayCommand, DelaySpace
 from .gaussian_process import GPParameters, Observation, Prediction, predict
+from .grid import grid_order
 
 
 def permutation(space: DelaySpace, *, seed: int, targets=None) -> tuple[DelayCommand, ...]:
@@ -61,28 +62,21 @@ def _initial_model(rows, pool, params):
     return FirstModel(forecasts, head + tuple(f.command for f in tail)), ranking
 
 
-class _SeededSearch(ABC):
+class _BudgetedSearch(ABC):
     """One ledger and one pending decision per independent search."""
 
-    def __init__(self, space: DelaySpace, *, budget: int, seed: int, targets=None):
-        if not isinstance(space, DelaySpace):
-            raise ValueError("Expected a delay space")
-        self._targets = space.selection(targets)
-        self._order = permutation(space, seed=seed, targets=self._targets)
-        if type(budget) is not int or not 1 <= budget <= len(self._order):
+    def __init__(self, order: tuple[DelayCommand, ...], *, budget: int, targets: tuple[str, ...]):
+        if type(budget) is not int or not 1 <= budget <= len(order):
             raise ValueError("Budget must fit the selected set of nonzero commands")
+        self._targets = targets
+        self._order = order
         self._budget = budget
-        self._seed = seed
         self._attempts: list[Attempt] = []
         self._pending: Decision | None = None
 
     @property
     def budget(self) -> int:
         return self._budget
-
-    @property
-    def seed(self) -> int:
-        return self._seed
 
     @property
     def targets(self) -> tuple[str, ...]:
@@ -118,6 +112,12 @@ class _SeededSearch(ABC):
     def _choose(self) -> Decision:
         """Choose a command after the budget and review gates pass."""
 
+    def _next_in_order(self, phase: str) -> Decision:
+        index = len(self._attempts)
+        left = len(self.order) - index
+        return Decision(self.order[index], phase, training=(), remaining=left,
+                        eligible=left, best_cost=None)
+
     def observe(self, command: DelayCommand, deviation: float | None, *, run_id: str) -> None:
         """Record one already adjudicated offline outcome. None spends one attempt."""
         self._record(command, deviation, run_id, review=False)
@@ -148,14 +148,35 @@ class _SeededSearch(ABC):
         self._pending = None
 
 
+class _SeededSearch(_BudgetedSearch):
+    def __init__(self, space: DelaySpace, *, budget: int, seed: int, targets=None):
+        if not isinstance(space, DelaySpace):
+            raise ValueError("Expected a delay space")
+        selected = space.selection(targets)
+        order = permutation(space, seed=seed, targets=selected)
+        super().__init__(order, budget=budget, targets=selected)
+        self._seed = seed
+
+    @property
+    def seed(self) -> int:
+        return self._seed
+
+
+class GridSearch(_BudgetedSearch):
+    """Follow a fixed traversal of the full grid without observing scores for selection."""
+
+    def __init__(self, space: DelaySpace, *, budget: int):
+        super().__init__(grid_order(space), budget=budget, targets=space.target_order)
+
+    def _choose(self) -> Decision:
+        return self._next_in_order("grid")
+
+
 class RandomSearch(_SeededSearch):
     """Uniform sampling without replacement, independent of trial scores."""
 
     def _choose(self) -> Decision:
-        index = len(self._attempts)
-        left = len(self.order) - index
-        return Decision(self.order[index], "random", training=(), remaining=left,
-                        eligible=left, best_cost=None)
+        return self._next_in_order("random")
 
 
 class ClientSearch(_SeededSearch):

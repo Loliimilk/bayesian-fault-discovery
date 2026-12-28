@@ -1,8 +1,9 @@
-# A fixed budget for Bayesian and random search
+# A fixed budget for Bayesian, random and grid search
 
-[ClientSearch and RandomSearch](../apps/optimizer/src/fault_discovery/search.py)
+[ClientSearch, RandomSearch and GridSearch](../apps/optimizer/src/fault_discovery/search.py)
 choose one delay command at a time. Each keeps its own decisions and
-outcomes in memory. Neither submits Kubernetes Jobs or authorizes a trial.
+outcomes in memory. None of these policies submits Kubernetes Jobs or
+authorizes a trial.
 
 ## Random search without replacement
 
@@ -40,17 +41,25 @@ of `RandomSearch(space, budget=B, seed=seed)`. Both policies use the same
 `random`, no training indices and no fitted model. The live campaign
 launcher currently supports controls and Bayesian search only.
 
+## Grid search
+
+Use `GridSearch(space, budget=B)` for the full eleven-target registry.
+It follows a [fixed traversal](grid-search.md) with no seed, model or
+target filter. Like random search it records observations without using
+their scores to choose later commands. Its decision phase is `grid`.
+
 ## Order and budget
 
-Choose a seed in the unsigned 32-bit range and a positive integer budget
-no larger than the selected pool. A local NumPy PCG64 generator permutes
+Choose a positive integer budget no larger than the selected pool.
+For Bayesian and random search, supply an unsigned 32-bit seed.
+A local NumPy PCG64 generator permutes
 indices of the full [delay grid](delay-space.md) once. A target filter
 removes commands from this permutation without changing the order of the
 others. Costs and model coordinates always refer to the full registry.
 Keep the actual order, seed, registry, package versions and model settings
 with any run that must be reproducible.
 
-Either policy can exhaust a pool. A comparison of search
+Any policy can exhaust its pool. A comparison of search
 efficiency should leave untried commands. For the [store](design.md#search-comparison)
 use a common budget below 1,430 for the full-grid comparison and at most
 170 when comparing full and filtered search.
@@ -58,7 +67,7 @@ use a common budget below 1,430 for the full-grid comparison and at most
 Call `suggest()` for a decision. Repeated calls return the same pending
 decision without charging any attempts. Each confirmed fault attempt
 removes its command permanently, even when the measurement is unusable.
-Both methods continue after a breach. At the budget limit `suggest()`
+All three methods continue after a breach. At the budget limit `suggest()`
 returns `None`. A guarded result requiring review also stops recommendations.
 
 ## Bayesian decisions
@@ -138,6 +147,6 @@ An exception, missing receipt or uncertain start requires the caller to
 stop and reconcile the external attempt ledger. A pending decision is
 not permission to resubmit. The in-memory history cannot replace durable
 start records, recovery checks or opening and closing load controls.
-The [campaign coordinator](search-campaign.md) journals these decisions
-and enforces the control and stop rules across trials.
+For Bayesian search, the [campaign coordinator](search-campaign.md)
+journals these decisions and enforces the control and stop rules across trials.
 For a complete example with both controls, [replay the synthetic search](search-replay.md).

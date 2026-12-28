@@ -120,6 +120,9 @@ from the first fit. The example runs offline.
 The [random search baseline](docs/search.md#random-search-without-replacement)
 draws from the same 1,430 commands without replacement. You can inspect
 the entire planned sequence before collecting any outcomes.
+The [grid baseline](docs/grid-search.md) visits the same commands in a
+fixed order. Its offline plan shows how often each target, delay and
+cost occurs when the budget covers only part of the grid.
 The [campaign coordinator](docs/search-campaign.md) journals decisions
 and outcomes under one lab lock. Both load controls must pass before
 a search can be included in a comparison.
