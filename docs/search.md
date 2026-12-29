@@ -38,8 +38,8 @@ Reusing a seed would couple the random prefix to the Bayesian start.
 The caller supplies each seed. Start each search with a fresh instance
 of `RandomSearch(space, budget=B, seed=seed)`. Both policies use the same
 [outcome rules](#outcome-boundary). A random decision has phase
-`random`, no training indices and no fitted model. The live campaign
-launcher currently supports controls and Bayesian search only.
+`random`, no training indices and no fitted model. Use the
+[comparison scheduler](comparisons.md) to run the methods together.
 
 ## Grid search
 
@@ -96,8 +96,9 @@ latent variance with the same 12-place rounding and tie order.
 Neither reference spends budget. A different frozen choice can reflect a
 change in the goal. A different shadow choice isolates the effect of
 updating the posterior at the same decision. These diagnostics share the
-actual history. Estimating the performance of a frozen policy requires
-its own search with its own outcomes.
+actual history. In the [adaptation study](comparisons.md), `FrozenSearch`
+uses two observations from its own trials to construct the initial
+ranking. It records subsequent outcomes without updating that ranking.
 
 ## Try a synthetic example
 
@@ -147,6 +148,6 @@ An exception, missing receipt or uncertain start requires the caller to
 stop and reconcile the external attempt ledger. A pending decision is
 not permission to resubmit. The in-memory history cannot replace durable
 start records, recovery checks or opening and closing load controls.
-For Bayesian search, the [campaign coordinator](search-campaign.md)
+The [campaign coordinator](search-campaign.md)
 journals these decisions and enforces the control and stop rules across trials.
 For a complete example with both controls, [replay the synthetic search](search-replay.md).

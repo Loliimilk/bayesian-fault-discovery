@@ -2,28 +2,36 @@
 from dataclasses import asdict
 import json
 import platform
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import numpy as np
 import scipy
 
 from bootstrap_kind import NAMESPACE, check_host, locked_lab, require
 import guarded_trial as gt
+import freeze_topology
 import plan_delay as pd
 import record_run as rr
 from fault_discovery.client_score import MIN_CONTROL_STARTS
-from fault_discovery.search import ClientSearch
+from fault_discovery.search import ClientSearch, FrozenSearch, GridSearch, RandomSearch
+from fault_discovery.grid import TRAVERSAL
 
 
-def _configuration(search, targets, revision, uid):
-    params = search.params
-    return dict(schema="search-v1", source=revision, namespace_uid=uid, created_utc=rr.utc(),
-                python=platform.python_version(), numpy=np.__version__, scipy=scipy.__version__,
-                profile=params.space.profile, target_order=params.space.target_order,
-                graph=rr.FIXED["graph"], targets=targets, budget=search.budget, seed=search.seed,
-                generator="PCG64", order=[c.command_id for c in search.order],
-                lengths=params.lengths, noise_variance=params.noise_variance,
-                overrides={c.command_id: v for c, v in params.overrides.items()})
+def _configuration(search, revision, uid, seed, comparison):
+    space = search.order[0].space
+    policy = {ClientSearch: "bo", FrozenSearch: "frozen", GridSearch: "grid", RandomSearch: "random"}
+    is_grid = isinstance(search, GridSearch)
+    config = dict(schema="search-v2", source=revision, namespace_uid=uid, created_utc=rr.utc(),
+                  python=platform.python_version(), numpy=np.__version__, scipy=scipy.__version__,
+                  profile=space.profile, target_order=space.target_order, graph=rr.FIXED["graph"],
+                  targets=search.targets, budget=search.budget, seed=seed, policy=policy[type(search)],
+                  policy_seed=None if is_grid else search.seed, comparison=comparison,
+                  generator=TRAVERSAL if is_grid else "PCG64", order=[c.command_id for c in search.order])
+    if isinstance(search, ClientSearch):
+        params = search.params
+        config.update(lengths=params.lengths, noise_variance=params.noise_variance,
+                      overrides={c.command_id: v for c, v in params.overrides.items()})
+    return config
 
 
 def _control_pass(score):
@@ -109,8 +117,8 @@ def check_searches():
     return root
 
 
-def _open(config):
-    folder = check_searches() / str(uuid4())
+def _open(config, search_id):
+    folder = check_searches() / str(search_id)
     folder.mkdir(mode=0o700, parents=True, exist_ok=False)
     gt.write(folder, "search", config)
     return folder
@@ -145,65 +153,84 @@ def run(context, params, *, seed, budget, targets=None, review, opt_in, confirm,
     selected = space.selection(targets)
     search = ClientSearch(params, seed=seed, budget=budget, targets=selected)
     with locked_lab(context, check_resources=True, existing_only=True) as lab:
-        gt.check_previous()
-        config = _configuration(search, selected, rr.source(), lab.run("status"))
-        folder = _open(config)
-        passed = {"opening": None, "closing": None}
-        pending = None
-        reason = None
-        try:
-            roles = ["opening"] + ["fault"] * budget + ["closing"]
-            for index, role in enumerate(roles):
-                step = folder / f"{index:04d}-{role}"
-                previous_model = search.first_model
-                proposed = optimizer(lab, step, search, role) if optimizer else None
-                decision = search.suggest() if role == "fault" else None
-                require(role != "fault" or decision is not None, "Missing search decision")
-                command = decision.command if decision else space.control
-                require(optimizer is None or proposed == command, "Unverified optimizer decision")
-                run_id = rr.initialize(seed, list(command.delays_ms))
-                pending = (role, run_id)
-                if previous_model is None and search.first_model is not None:
-                    gt.write(folder, "first-model", asdict(search.first_model))
-                gt.write(step, "decision", dict(run_id=run_id, role=role, utc=rr.utc(),
-                         command_id=command.command_id, delays_ms=command.delays_ms,
-                         spent=len(search.attempts), decision=asdict(decision) if decision else None))
-                result, archive = _trial(lab, step, config, run_id, command, review, opt_in, confirm)
-                if decision:
-                    search.observe_trial(result, archive)
-                else:
-                    passed[role] = result["control_pass"] and not result["review_required"]
-                pending = None
-                if result["review_required"]:
-                    reason = role + "_review"
-                    break
+        return run_locked(lab, search, seed=seed, review=review, opt_in=opt_in, confirm=confirm,
+                          optimizer=optimizer, revision=rr.source(), uid=lab.run("status"), search_id=uuid4())
 
-            usable = len(search.observations)
-            eligible = (passed["opening"] is True and passed["closing"] is True
-                        and len(search.attempts) == budget and usable > 0)
-            summary = dict(search_id=folder.name, controls=passed, spent=len(search.attempts),
-                           usable=usable, breaches=sum(row.deviation > 0 for row in search.observations),
-                           comparison_eligible=eligible, reason=reason, utc=rr.utc())
-            gt.write(folder, "summary", summary)
-            return summary
-        except BaseException as error:
-            # Never launch a closing control during unresolved cleanup.
-            spent = {a.run_id for a in search.attempts}
-            state = None
-            if pending:
-                role, run_id = pending
-                try:
-                    state = _start_state(run_id)
-                except (OSError, ValueError, KeyError, TypeError):
-                    state = "unknown"
-                if role == "fault" and state == "confirmed":
-                    spent.add(run_id)
-            unresolved = pending is not None and pending[0] == "fault" and state == "unknown"
+
+def run_locked(lab, search, *, seed, review, opt_in, confirm, optimizer, revision, uid,
+               search_id, comparison=None):
+    """The caller holds the exclusive lab lock across all participating searches."""
+    require(opt_in == NAMESPACE and confirm == "create-and-restore-test-orders" and callable(review),
+            "Explicit trial opt-in and preview review required")
+    require(isinstance(search_id, UUID) and search_id.version == 4, "Expected a new search UUID")
+    require(not search.attempts and search.order[0].space == pd.store_space()
+            and (isinstance(search, GridSearch) or seed == search.seed), "Expected a fresh store search")
+    require(rr.source() == revision and lab.run("status") == uid, "Search environment changed")
+    gt.check_previous()
+    config = _configuration(search, revision, uid, seed, comparison)
+    folder = _open(config, search_id)
+    space, budget = search.order[0].space, search.budget
+    passed = {"opening": None, "closing": None}
+    pending = None
+    reason = None
+    try:
+        roles = ["opening"] + ["fault"] * budget + ["closing"]
+        for index, role in enumerate(roles):
+            step = folder / f"{index:04d}-{role}"
+            previous_model = search.first_model
+            proposed = optimizer(lab, step, search, role) if optimizer else None
+            decision = search.suggest() if role == "fault" else None
+            require(role != "fault" or decision is not None, "Missing search decision")
+            command = decision.command if decision else space.control
+            require(optimizer is None or proposed == command, "Unverified optimizer decision")
+            run_id = rr.initialize(seed, list(command.delays_ms))
+            pending = (role, run_id)
+            if previous_model is None and search.first_model is not None:
+                gt.write(folder, "first-model", asdict(search.first_model))
+            gt.write(step, "decision", dict(run_id=run_id, role=role, utc=rr.utc(),
+                     command_id=command.command_id, delays_ms=command.delays_ms,
+                     spent=len(search.attempts), decision=asdict(decision) if decision else None))
+            result, archive = _trial(lab, step, config, run_id, command, review, opt_in, confirm)
+            if decision:
+                search.observe_trial(result, archive)
+            else:
+                passed[role] = result["control_pass"] and not result["review_required"]
+                if passed[role] and comparison and comparison["study"] == "graph":
+                    graph = freeze_topology.report(run_id, result["archive_sha256"])
+                    require(not graph["problems"] and graph["topology_sha256"] == comparison["topology_sha256"],
+                            "Control differs from the frozen topology")
+                    gt.write(step, "topology", graph)
+            pending = None
+            if result["review_required"]:
+                reason = role + "_review"
+                break
+
+        usable = len(search.observations)
+        eligible = (passed["opening"] is True and passed["closing"] is True
+                    and len(search.attempts) == budget and usable > 0)
+        summary = dict(search_id=folder.name, controls=passed, spent=len(search.attempts),
+                       usable=usable, breaches=sum(row.deviation > 0 for row in search.observations),
+                       comparison_eligible=eligible, reason=reason, utc=rr.utc())
+        gt.write(folder, "summary", summary)
+        return summary
+    except BaseException as error:
+        # Never launch a closing control during unresolved cleanup.
+        spent = {a.run_id for a in search.attempts}
+        state = None
+        if pending:
+            role, run_id = pending
             try:
-                gt.write(folder, "interrupted", dict(error=type(error).__name__, utc=rr.utc(),
-                         pending=pending, start=state, confirmed_spent=len(spent),
-                         spent=None if unresolved else len(spent),
-                         comparison_eligible=False))
-            except OSError:
-                pass
-            raise
+                state = _start_state(run_id)
+            except (OSError, ValueError, KeyError, TypeError):
+                state = "unknown"
+            if role == "fault" and state == "confirmed":
+                spent.add(run_id)
+        unresolved = pending is not None and pending[0] == "fault" and state == "unknown"
+        try:
+            gt.write(folder, "interrupted", dict(error=type(error).__name__, utc=rr.utc(),
+                     pending=pending, start=state, confirmed_spent=len(spent),
+                     spent=None if unresolved else len(spent),
+                     comparison_eligible=False))
+        except OSError:
+            pass
+        raise

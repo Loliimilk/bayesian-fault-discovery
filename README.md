@@ -129,6 +129,10 @@ a search can be included in a comparison.
 The [optimizer image and Kind launcher](docs/optimizer-job.md) separate
 offline replay from live measurements. Preview either mode without a
 cluster. Each live decision uses a short-lived, unprivileged Job.
+The [comparison scheduler](docs/comparisons.md) prepares three separate
+studies. Compare the search methods, measure the effect of filtering
+targets, or compare repeated updates against one fixed ranking.
+Inspect the planned order, seeds and load budget before starting a lab.
 
 ## Run the store
 

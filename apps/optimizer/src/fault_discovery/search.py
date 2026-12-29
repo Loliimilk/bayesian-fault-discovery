@@ -99,6 +99,10 @@ class _BudgetedSearch(ABC):
     def observations(self) -> tuple[Observation, ...]:
         return tuple(a.observation for a in self._attempts if a.observation is not None)
 
+    @property
+    def first_model(self) -> FirstModel | None:
+        return None
+
     def suggest(self) -> Decision | None:
         """Return the same pending decision until it is observed."""
         if self._pending is not None:
@@ -221,3 +225,18 @@ class ClientSearch(_SeededSearch):
         return Decision(
             ranking.winner.prediction.command, ranking.phase, training, len(pool),
             len(ranking.ordered), ranking.best_cost, ranking.winner, ranking.ties, frozen, shadow)
+
+
+class FrozenSearch(ClientSearch):
+    """Fit once to this search's own initial observations, then exhaust that ranking."""
+
+    def _choose(self) -> Decision:
+        if self._first is None:
+            initial = super()._choose()
+            if self._first is None:
+                return initial
+        remaining = set(self.remaining)
+        command = next(c for c in self._first.order if c in remaining)
+        training = tuple(i for i, a in enumerate(self._attempts, 1) if a.observation is not None)[:2]
+        return Decision(command, "frozen", training, len(remaining), len(remaining),
+                        best_cost=None, frozen=command)

@@ -133,7 +133,7 @@ class Optimizer:
             self.revision = rr.source()
             self.image = build(lab, self.revision)
         require(rr.source() == self.revision, "Optimizer revision changed")
-        mode = "client-bo" if role == "fault" else "client-control"
+        mode = worker.MODES[type(search)] if role == "fault" else "client-control"
         data = worker.request(search, str(uuid4()), mode)
         docs = manifests(data, self.image)
         ns = docs[0]["metadata"]["name"]
@@ -149,5 +149,5 @@ class Optimizer:
         raw, pod_uid, image_id = _collect(lab, ns, uids, self.image)
         pick = search.suggest() if role == "fault" else None
         require(role != "fault" or pick is not None, "No host decision")
-        space = search.params.space if search else worker.reference()[0]
+        space = search.order[0].space if search else worker.reference()[0]
         return export(folder, raw, data, pick, space, pod_uid, image_id)

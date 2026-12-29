@@ -17,7 +17,7 @@ bash apps/optimizer/run-in-container.sh --plan-client-grid --budget 26
 
 Choose a budget from 1 through 1,430. This command rejects a seed.
 It prints a JSON plan without submitting a trial or recording outcomes.
-The live launcher currently supports controls and Bayesian search only.
+Use the [comparison scheduler](comparisons.md) for a live comparison.
 
 ## Why this order?
 

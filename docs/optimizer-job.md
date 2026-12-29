@@ -62,8 +62,11 @@ Do not assume traffic is blocked on an unverified Kind installation.
 
 The [worker](../apps/optimizer/src/fault_discovery/worker.py) receives
 only the task identity, protocol and build fingerprint for a control.
-For a fault it also receives the seed, budget, targets, fixed parameters
-and prior commands and deviations. It reconstructs the policy in order.
+For a fault it receives the policy, budget, targets, prior commands and
+deviations, a seed for stochastic policies and model parameters where
+applicable. Protocol `optimizer-v2` supports Bayesian, random, grid and
+frozen decisions for [comparisons](comparisons.md). Rebuild older images.
+The worker reconstructs the policy in order.
 Repeated fits add overhead as history grows. The host independently
 recalculates the choice with the same algorithm. This detects drift
 between builds but cannot rule out a shared algorithm error. The

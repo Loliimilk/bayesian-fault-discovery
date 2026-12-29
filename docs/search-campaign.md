@@ -5,6 +5,8 @@ control, up to $B$ distinct fault attempts and a closing control. A single
 exclusive lab lock covers the whole series. Each step still needs fresh
 readiness, client evidence, cleanup and recovery. No second search or
 single trial can acquire the same lock in between.
+The [comparison launcher](comparisons.md) holds this lock across the
+entire schedule and starts each search with an empty history.
 
 The [Kind launcher](optimizer-job.md) runs each calculation in a separate
 Job and checks its export against the host before admitting a trial.
@@ -48,7 +50,7 @@ flushes the bytes and publishes each file without replacing an earlier one.
 
 | File | Written when |
 | --- | --- |
-| `search.json` | Before the opening control. Records the revision, namespace UID, graph reference, registry, selection, seed, permutation, package versions, GP parameters and budget. |
+| `search.json` | Before the opening control. Records the revision, namespace UID, graph reference, registry, selection, policy, seed, order, package versions, applicable GP parameters and budget. Comparison entries link to the schedule and block. |
 | `first-model.json` | Before the first model-guided attempt, if reached. Contains the initial forecasts and complete frozen ordering. |
 | `NNNN-role/optimizer/` | With the Kind launcher, contains the request, resource UIDs, response and verification receipt before admission. |
 | `NNNN-role/decision.json` | Before admission. Binds the run ID and vector to the role, spent budget and decision, including reference choices when available. |
